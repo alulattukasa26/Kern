@@ -1,0 +1,116 @@
+from .tokens import (
+    Token, 
+    TokenType
+)
+from .errors import (
+    KernSyntaxError, 
+    KernNameError, 
+    KernTypeError
+)
+from .ast_nodes import (
+    Expr,
+    BinaryOpNode,
+    Stmt,
+    TypeSpec,
+    LiteralNode,
+    VarAccessNode,
+    VarDeclStmt,
+    OutputStmt
+)
+
+class Parser:
+    def __init__(self, tokens: list[Token]):
+        self.tokens = tokens
+        self.pos = 0
+    
+    def _current(self) -> Token:
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else self.tokens[-1]
+    
+    def _advance(self) -> Token:
+        curr = self._current()
+        self.pos += 1
+        return curr
+    
+    def _expect(self, token_type: TokenType, error_msg: str) -> Token:
+        curr_tok = self._current()
+        if curr_tok.type == token_type:
+            self._advance()
+            return curr_tok
+        else:
+            raise KernSyntaxError(error_msg, curr_tok.line, curr_tok.column)
+    
+    def _parse_primary(self) -> Expr:
+        token = self._current()
+        if token.type in (TokenType.INT, TokenType.FLOAT, TokenType.STRING):
+            self._advance()
+            return LiteralNode(token.value, line=token.line, column=token.column)
+        elif token.type == TokenType.TRUE:
+            self._advance()
+            return LiteralNode(True, line=token.line, column=token.column)
+        elif token.type == TokenType.FALSE:
+            self._advance()
+            return LiteralNode(False, line=token.line, column=token.column)
+        elif token.type == TokenType.IDENT:
+            self._advance()
+            return VarAccessNode(token.value, line=token.line, column=token.column)
+        elif token.type == TokenType.LPAREN:
+            self._advance()
+            expr = self._parse_expr()
+            self._expect(TokenType.RPAREN, "Expected ')' after expression")
+            return expr
+        else:
+            raise KernSyntaxError(f"Unexpected token: {token.value}", token.line, token.column)
+
+    def _parse_term(self) -> Expr:
+        left = self._parse_primary()
+        while self._current().type in (TokenType.MUL, TokenType.DIV, TokenType.MOD):
+            op_token = self._advance()
+            right = self._parse_primary()
+            left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
+        return left
+    
+    def _parse_expr(self) -> Expr:
+        left = self._parse_term()
+        while self._current().type in (TokenType.PLUS, TokenType.MINUS):
+            op_token = self._advance()
+            right = self._parse_term()
+            left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
+        return left
+
+    def _parse_statement(self):
+        token = self._current()
+        if token.type == TokenType.VAR:
+            var_token = self._advance()
+            name_token = self._expect(TokenType.IDENT, "Expected variable name after 'var'")
+            self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
+            value = self._parse_expr()
+            return VarDeclStmt(name_token.value, value, type_spec=None, line=var_token.line, column=var_token.column)
+        
+        elif token.type == TokenType.MAKE:
+            make_token = self._advance()
+            if self._current().type in (TokenType.TYPE_INT, TokenType.TYPE_FLOAT, TokenType.TYPE_STR, TokenType.TYPE_BOOL, TokenType.TYPE_LIST):
+                type_token = self._advance()
+                spec = TypeSpec(base_type=type_token.value)
+                name_token = self._expect(TokenType.IDENT, "Expected variable name")
+                self._expect(TokenType.ASSIGN, "Expected '='")
+                value = self._parse_expr()
+                return VarDeclStmt(name_token.value, value, type_spec=spec, line=make_token.line, column=make_token.column)
+            else:
+                raise KernSyntaxError(f"Expected type after 'make', got '{self._current().value}'", self._current().line, self._current().column)
+
+        elif token.type == TokenType.OUTPUT:
+            out_token = self._advance()
+            value = self._parse_expr()
+            return OutputStmt(value, line=out_token.line, column=out_token.column)
+
+        else:
+            raise KernSyntaxError(f"Unexpected statement: {token.value}", token.line, token.column)
+    
+    def parse(self):
+        statements: list[Stmt] = []
+        while self._current().type != TokenType.EOF:
+            if self._current().type == TokenType.NEWLINE:
+                self._advance()
+                continue
+            statements.append(self._parse_statement())
+        return statements
