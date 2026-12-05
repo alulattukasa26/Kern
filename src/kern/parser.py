@@ -1,11 +1,11 @@
+### IMPORTS ###
 from .tokens import (
     Token, 
     TokenType
 )
+
 from .errors import (
-    KernSyntaxError, 
-    KernNameError, 
-    KernTypeError
+    KernSyntaxError
 )
 from .ast_nodes import (
     Expr,
@@ -15,7 +15,12 @@ from .ast_nodes import (
     LiteralNode,
     VarAccessNode,
     VarDeclStmt,
-    OutputStmt
+    OutputStmt,
+    IndexAccessNode,
+    CallExprNode,
+    AssignStmt,
+    SwapStmt,
+    ArrayLiteralNode
 )
 
 class Parser:
@@ -38,28 +43,6 @@ class Parser:
             return curr_tok
         else:
             raise KernSyntaxError(error_msg, curr_tok.line, curr_tok.column)
-    
-    def _parse_primary(self) -> Expr:
-        token = self._current()
-        if token.type in (TokenType.INT, TokenType.FLOAT, TokenType.STRING):
-            self._advance()
-            return LiteralNode(token.value, line=token.line, column=token.column)
-        elif token.type == TokenType.TRUE:
-            self._advance()
-            return LiteralNode(True, line=token.line, column=token.column)
-        elif token.type == TokenType.FALSE:
-            self._advance()
-            return LiteralNode(False, line=token.line, column=token.column)
-        elif token.type == TokenType.IDENT:
-            self._advance()
-            return VarAccessNode(token.value, line=token.line, column=token.column)
-        elif token.type == TokenType.LPAREN:
-            self._advance()
-            expr = self._parse_expr()
-            self._expect(TokenType.RPAREN, "Expected ')' after expression")
-            return expr
-        else:
-            raise KernSyntaxError(f"Unexpected token: {token.value}", token.line, token.column)
 
     def _parse_term(self) -> Expr:
         left = self._parse_primary()
@@ -68,7 +51,7 @@ class Parser:
             right = self._parse_primary()
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
-    
+
     def _parse_expr(self) -> Expr:
         left = self._parse_term()
         while self._current().type in (TokenType.PLUS, TokenType.MINUS):
@@ -77,7 +60,70 @@ class Parser:
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
 
-    def _parse_statement(self):
+    
+    def _parse_primary(self) -> Expr:
+        token = self._current()
+        if token.type in (TokenType.INT, TokenType.FLOAT, TokenType.STRING):
+            self._advance()
+            return LiteralNode(token.value, line=token.line, column=token.column)
+
+        elif token.type == TokenType.TRUE:
+            self._advance()
+            return LiteralNode(True, line=token.line, column=token.column)
+
+        elif token.type == TokenType.FALSE:
+            self._advance()
+            return LiteralNode(False, line=token.line, column=token.column)
+
+        elif token.type == TokenType.IDENT:
+            self._advance()
+            node: Expr = VarAccessNode(token.value, line=token.line, column=token.column)
+            while self._current().type == TokenType.LBRACKET:
+                self._advance()
+                idx = self._parse_expr()
+                self._expect(TokenType.RBRACKET, "Expected ']' after array index")
+                node = IndexAccessNode(node, idx, line=token.line, column=token.column)
+            return node
+
+        elif token.type == TokenType.LPAREN:
+            self._advance()
+            expr = self._parse_expr()
+            self._expect(TokenType.RPAREN, "Expected ')' after expression")
+            return expr
+
+        elif token.type == TokenType.LBRACKET:
+            self._advance()
+            elements: list[Expr] = []
+            if self._current().type != TokenType.RBRACKET:
+                while True:
+                    elements.append(self._parse_expr())
+                    if self._current().type == TokenType.COMMA:
+                        self._advance()
+                        continue
+                    else:
+                        break
+            self._expect(TokenType.RBRACKET, "Expected ']' at the end of array literal")
+            return ArrayLiteralNode(elements, line=token.line, column=token.column)
+
+        elif token.type in (TokenType.MIN, TokenType.MAX):
+            op_token = self._advance()
+            self._expect(TokenType.LPAREN, f"Expected '(' after '{op_token.value}'")
+            args: list[Expr] = []
+            if self._current().type != TokenType.RPAREN:
+                while True:
+                    args.append(self._parse_expr())
+                    if self._current().type == TokenType.COMMA:
+                        self._advance()
+                        continue
+                    else:
+                        break
+            self._expect(TokenType.RPAREN, f"Expected ')' after '{op_token.value}' arguments")
+            return CallExprNode(op_token.value, args, line=op_token.line, column=op_token.column)
+
+        else:
+            raise KernSyntaxError(f"Unexpected token: '{token.value}'", token.line, token.column)
+
+    def _parse_statement(self) -> Stmt:
         token = self._current()
         if token.type == TokenType.VAR:
             var_token = self._advance()
@@ -85,18 +131,65 @@ class Parser:
             self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
             value = self._parse_expr()
             return VarDeclStmt(name_token.value, value, type_spec=None, line=var_token.line, column=var_token.column)
-        
+
         elif token.type == TokenType.MAKE:
             make_token = self._advance()
-            if self._current().type in (TokenType.TYPE_INT, TokenType.TYPE_FLOAT, TokenType.TYPE_STR, TokenType.TYPE_BOOL, TokenType.TYPE_LIST):
+            if self._current().type in (
+                TokenType.TYPE_INT,
+                TokenType.TYPE_FLOAT,
+                TokenType.TYPE_STR,
+                TokenType.TYPE_BOOL,
+                TokenType.TYPE_LIST,
+            ):
                 type_token = self._advance()
                 spec = TypeSpec(base_type=type_token.value)
-                name_token = self._expect(TokenType.IDENT, "Expected variable name")
-                self._expect(TokenType.ASSIGN, "Expected '='")
-                value = self._parse_expr()
-                return VarDeclStmt(name_token.value, value, type_spec=spec, line=make_token.line, column=make_token.column)
+
+            elif self._current().type == TokenType.TYPE_ARRAY:
+                self._advance()
+                self._expect(TokenType.LBRACKET, "Expected '[' after 'array'")
+                if self._current().type in (
+                    TokenType.TYPE_INT,
+                    TokenType.TYPE_FLOAT,
+                    TokenType.TYPE_STR,
+                    TokenType.TYPE_BOOL,
+                ):
+                    elem_token = self._advance()
+                    self._expect(TokenType.RBRACKET, "Expected ']' after array element type")
+                    spec = TypeSpec(base_type="array", elem_type=elem_token.value)
+                else:
+                    raise KernSyntaxError(
+                        f"Invalid array element type: '{self._current().value}'",
+                        self._current().line,
+                        self._current().column,
+                    )
             else:
-                raise KernSyntaxError(f"Expected type after 'make', got '{self._current().value}'", self._current().line, self._current().column)
+                raise KernSyntaxError(
+                    f"Expected type after 'make', got '{self._current().value}'",
+                    self._current().line,
+                    self._current().column,
+                )
+
+            name_token = self._expect(TokenType.IDENT, "Expected variable name after type")
+            self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
+            value = self._parse_expr()
+            return VarDeclStmt(name_token.value, value, type_spec=spec, line=make_token.line, column=make_token.column)
+
+        elif token.type == TokenType.SWAP:
+            swap_token = self._advance()
+            self._expect(TokenType.LPAREN, "Expected '(' after 'swap'")
+            left = self._parse_expr()
+            self._expect(TokenType.COMMA, "Expected ',' between swap arguments")
+            right = self._parse_expr()
+            self._expect(TokenType.RPAREN, "Expected ')' after swap arguments")
+            return SwapStmt(left, right, line=swap_token.line, column=swap_token.column)
+
+        elif token.type == TokenType.IDENT:
+            target = self._parse_primary()
+            if not isinstance(target, (VarAccessNode, IndexAccessNode)):
+                raise KernSyntaxError("Invalid assignment target", token.line, token.column)
+            self._expect(TokenType.ASSIGN, "Expected '=' in assignment")
+            value = self._parse_expr()
+            return AssignStmt(target, value, line=token.line, column=token.column)
 
         elif token.type == TokenType.OUTPUT:
             out_token = self._advance()
@@ -104,7 +197,8 @@ class Parser:
             return OutputStmt(value, line=out_token.line, column=out_token.column)
 
         else:
-            raise KernSyntaxError(f"Unexpected statement: {token.value}", token.line, token.column)
+            raise KernSyntaxError(f"Unexpected statement: '{token.value}'", token.line, token.column)
+
     
     def parse(self):
         statements: list[Stmt] = []

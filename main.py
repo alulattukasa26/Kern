@@ -4,7 +4,11 @@ from src.kern.errors import KernError
 from src.kern.interpreter import Interpreter
 
 code = """
-output("hii")
+make array[int] arr1 = [5, 5, 1, 3, 85, 22, 333]
+swap(arr1[0], arr1[2])
+output arr1[0]
+output min(arr1)
+output max(arr1)
 """
 
 try:

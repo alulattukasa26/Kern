@@ -14,6 +14,8 @@ class TokenType(Enum):
     WHILE = auto()
     FOR = auto()
     OUTPUT = auto()
+    FN = auto()
+    RETURN = auto()
     TRUE = auto()
     FALSE = auto()
 
@@ -87,6 +89,8 @@ KEYWORDS: dict[str, TokenType] = {
     "while": TokenType.WHILE,
     "for": TokenType.FOR,
     "output": TokenType.OUTPUT,
+    "fn": TokenType.FN,
+    "return": TokenType.RETURN,
     "true": TokenType.TRUE,
     "false": TokenType.FALSE,
 

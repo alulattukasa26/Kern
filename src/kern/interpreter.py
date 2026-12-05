@@ -8,11 +8,17 @@ from .ast_nodes import (
     Expr,
     VarAccessNode,
     BinaryOpNode,
+    ArrayLiteralNode, 
+    IndexAccessNode, 
+    CallExprNode, 
+    AssignStmt, 
+    SwapStmt
 )
 from .errors import (
     KernRuntimeError,
     KernTypeError,
     KernNameError,
+    KernSyntaxError
 )
 from .tokens import TokenType
 
@@ -39,6 +45,18 @@ class Interpreter:
                 self._check_type(val, stmt.type_spec, stmt.line, stmt.column)
                 self.strict_types[stmt.name] = stmt.type_spec
             self.variables[stmt.name] = val
+
+        elif isinstance(stmt, AssignStmt):
+            val = self.evaluate(stmt.value)
+            self._set_location(stmt.target, val)
+
+        elif isinstance(stmt, SwapStmt):
+            if not isinstance(stmt.left, (VarAccessNode, IndexAccessNode)) or not isinstance(stmt.right, (VarAccessNode, IndexAccessNode)):
+                raise KernSyntaxError("Swap arguments must be variables or array elements", stmt.line, stmt.column)
+            left_val = self._get_location(stmt.left)
+            right_val = self._get_location(stmt.right)
+            self._set_location(stmt.left, right_val)
+            self._set_location(stmt.right, left_val)
 
         elif isinstance(stmt, OutputStmt):
             val = self.evaluate(stmt.value)
@@ -76,8 +94,70 @@ class Interpreter:
             else:
                 raise KernRuntimeError(f"Unknown operator: {expr.op}", expr.line, expr.column)
 
+        elif isinstance(expr, ArrayLiteralNode):
+            return [self.evaluate(el) for el in expr.elements]
+
+        elif isinstance(expr, IndexAccessNode):
+            target, idx = self.evaluate(expr.target), self.evaluate(expr.index)
+            if not isinstance(target, (list, str)):
+                raise KernTypeError(f"Cannot index type '{type(target).__name__}'", expr.line, expr.column)
+            if isinstance(idx, bool) or not isinstance(idx, int):
+                raise KernTypeError(f"Array index must be 'int', got '{type(idx).__name__}'", expr.line, expr.column)
+            if idx < 0 or idx >= len(target):
+                raise KernRuntimeError(f"Index {idx} out of bounds for length {len(target)}", expr.line, expr.column)
+            return target[idx]
+
+        elif isinstance(expr, CallExprNode):
+            args = [self.evaluate(arg) for arg in expr.args]
+            if expr.func_name in ("min", "max"):
+                if not args:
+                    raise KernRuntimeError(f"'{expr.func_name}' expects at least 1 argument", expr.line, expr.column)
+            if len(args) == 1 and isinstance(args[0], list):
+                items = args[0]
+            else:
+                items = args
+            if not items:
+                raise KernRuntimeError(f"Cannot find {expr.func_name} of an empty array", expr.line, expr.column)
+            try:
+                return min(items) if expr.func_name == "min" else max(items)
+            except TypeError:
+                raise KernTypeError(f"Cannot compare incompatible types in '{expr.func_name}'", expr.line, expr.column)
+        
         else:
             raise KernRuntimeError(f"Unknown expression: {type(expr).__name__}", expr.line, expr.column)
+
+    def _get_location(self, node: Expr) -> Any:
+        if isinstance(node, VarAccessNode) or isinstance(node, IndexAccessNode):
+            return self.evaluate(node)
+        else:
+            raise KernSyntaxError("Invalid target location", node.line, node.column)
+
+    def _set_location(self, node: Expr, value: Any) -> None:
+        if isinstance(node, VarAccessNode):
+            if node.name not in self.variables:
+                raise KernNameError(f"Undefined variable '{node.name}'", node.line, node.column)
+            if node.name in self.strict_types:
+                self._check_type(value, self.strict_types[node.name], node.line, node.column)
+            self.variables[node.name] = value
+        elif isinstance(node, IndexAccessNode):
+            target = self.evaluate(node.target)
+            idx = self.evaluate(node.index)
+            if not isinstance(target, list):
+                raise KernTypeError(f"Cannot assign to index of type '{type(target).__name__}'", node.line, node.column)
+
+            if isinstance(idx, bool) or not isinstance(idx, int):
+                raise KernTypeError(f"Array index must be 'int', got '{type(idx).__name__}'", node.line, node.column)
+
+            # IndexOutError
+            if idx < 0 or idx >= len(target):
+                raise KernRuntimeError(f"Index {idx} out of bounds for length {len(target)}", node.line, node.column)
+            
+            if isinstance(node.target, VarAccessNode) and node.target.name in self.strict_types:
+                spec = self.strict_types[node.target.name]
+                if spec.elem_type is not None:
+                    self._check_type(value, TypeSpec(spec.elem_type), node.line, node.column)
+
+            target[idx] = value
 
     def _check_type(self, value: Any, spec: TypeSpec, line: int, column: int) -> None:
         type_map: dict[str, type] = {
@@ -104,3 +184,8 @@ class Interpreter:
                 line,
                 column,
             )
+        
+        if spec.base_type == "array" and spec.elem_type is not None:
+            for item in value:
+                self._check_type(item, TypeSpec(spec.elem_type), line, column)
+
