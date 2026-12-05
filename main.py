@@ -4,9 +4,7 @@ from src.kern.errors import KernError
 from src.kern.interpreter import Interpreter
 
 code = """
-make int x = 10 + 2 * 3
-var y = (x - 4) / 2
-output y
+output("hii")
 """
 
 try:
