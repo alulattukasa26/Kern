@@ -52,16 +52,9 @@ output arr // [11, 12, 22, 25, 34, 64, 90]
 
 1. Clone the repository:
 ```bash
-git clone https://github.com
-cd kern
+git clone https://github.com/alulattukasa26/Kern
+cd Kern
 ```
-
-2. Run the test script (requires Python 3.10+):
-```bash
-python main.py
-```
-
----
 
 ## 🗺 Roadmap
 
