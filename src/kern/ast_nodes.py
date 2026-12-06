@@ -96,4 +96,19 @@ class ForStmt(Stmt):
     condition: Expr
     step: Stmt
     body: list[Stmt]
+    
+@dataclass(frozen=True)
+class Param:
+    name: str
+    type_spec: TypeSpec | None = None
 
+@dataclass(frozen=True)
+class FnDeclStmt(Stmt):
+    name: str
+    params: list[Param]
+    return_type: TypeSpec | None
+    body: list[Stmt]
+
+@dataclass(frozen=True)
+class ReturnStmt(Stmt):
+    value: Expr | None = None

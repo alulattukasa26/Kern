@@ -16,6 +16,7 @@ class TokenType(Enum):
     OUTPUT = auto()
     FN = auto()
     RETURN = auto()
+    ARROW = auto()
     TRUE = auto()
     FALSE = auto()
 
@@ -138,5 +139,6 @@ TWO_CHAR_TOKENS: dict[str, TokenType] = {
     "+=": TokenType.PLUS_ASSIGN,
     "-=": TokenType.MINUS_ASSIGN,
     "--": TokenType.DEC,
-    "++": TokenType.INC
+    "++": TokenType.INC,
+    "->": TokenType.ARROW
 }

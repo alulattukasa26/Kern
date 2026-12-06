@@ -37,14 +37,17 @@ class Lexer:
             if char in [" ", "\t", "\r"]:
                 self._advance()
                 continue
+
             elif char == "\n":
                 line = self.line
                 col = self.column
                 self._advance()
                 tokens.append(Token(TokenType.NEWLINE, "\n", line, col))
+
             elif char == "/" and self._peek() == "/":
                 while self._current() != "\n" and self._current() != "":
                     self._advance()
+
             elif char.isdigit():
                 line, col = self.line, self.column
                 num_str = ""
@@ -57,6 +60,7 @@ class Lexer:
                     tokens.append(Token(TokenType.FLOAT, float(num_str), line, col))
                 else:
                     tokens.append(Token(TokenType.INT, int(num_str), line, col))
+
             elif char == '"':
                 line, col = self.line, self.column
                 self._advance()
@@ -68,12 +72,14 @@ class Lexer:
                 else:
                     self._advance()
                     tokens.append(Token(TokenType.STRING, text, line, col))
+            
             elif char.isalpha() or char == "_":
                 line, col = self.line, self.column
                 word = ""
                 while self._current().isalnum() or self._current() == "_":
                     word += self._advance()
                 token_type = KEYWORDS.get(word, TokenType.IDENT)
+                
                 tokens.append(Token(token_type, word, line, col))
             elif char + self._peek() in TWO_CHAR_TOKENS:
                 line, col = self.line, self.column
@@ -81,10 +87,12 @@ class Lexer:
                 self._advance()
                 self._advance()
                 tokens.append(Token(TWO_CHAR_TOKENS[op], op, line, col))
+
             elif char in ONE_CHAR_TOKENS:
                 line, col = self.line, self.column
                 self._advance()
                 tokens.append(Token(ONE_CHAR_TOKENS[char], char, line, col))
+
             else:
                 raise KernSyntaxError(f"Unexpected char: '{char}'", self.line, self.column)
         tokens.append(Token(TokenType.EOF, None, self.line, self.column))

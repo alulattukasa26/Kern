@@ -16,7 +16,9 @@ from .ast_nodes import (
     UnaryOpNode,
     ForStmt,
     WhileStmt,
-    IfStmt
+    IfStmt,
+    FnDeclStmt,
+    ReturnStmt
 )
 from .errors import (
     KernRuntimeError,
@@ -24,13 +26,19 @@ from .errors import (
     KernNameError,
     KernSyntaxError
 )
+from .environment import Environment
 from .tokens import TokenType
+
+class ReturnSignal(Exception):
+    def __init__(self, value: Any) -> None:
+        self.value = value
 
 
 class Interpreter:
     def __init__(self) -> None:
-        self.variables: dict[str, Any] = {}
-        self.strict_types: dict[str, TypeSpec] = {}
+        self.global_env = Environment()
+        self.env = self.global_env
+        self.functions: dict[str, FnDeclStmt] = {}
 
     def run(self, statements: list[Stmt]) -> None:
         for stmt in statements:
@@ -38,17 +46,10 @@ class Interpreter:
 
     def execute(self, stmt: Stmt) -> None:
         if isinstance(stmt, VarDeclStmt):
-            if stmt.name in self.variables:
-                raise KernNameError(
-                    f"You cannot redeclare a variable that has already been created ({stmt.name})",
-                    stmt.line,
-                    stmt.column,
-                )
             val = self.evaluate(stmt.value)
             if stmt.type_spec is not None:
                 self._check_type(val, stmt.type_spec, stmt.line, stmt.column)
-                self.strict_types[stmt.name] = stmt.type_spec
-            self.variables[stmt.name] = val
+            self.env.define(stmt.name, val, stmt.type_spec, stmt.line, stmt.column)
 
         elif isinstance(stmt, AssignStmt):
             val = self.evaluate(stmt.value)
@@ -71,46 +72,68 @@ class Interpreter:
             if not isinstance(cond, bool):
                 raise KernTypeError(f"'if' condition must be 'bool', got '{type(cond).__name__}'", stmt.line, stmt.column)
             if cond:
-                for s in stmt.then_block:
-                    self.execute(s)
+                self._execute_block(stmt.then_block, Environment(self.env))
             elif stmt.else_block is not None:
-                for s in stmt.else_block:
-                    self.execute(s)
+                self._execute_block(stmt.else_block, Environment(self.env))
+
 
         elif isinstance(stmt, WhileStmt):
             while True:
                 cond = self.evaluate(stmt.condition)
                 if not isinstance(cond, bool):
-                    raise KernTypeError(f"'while' condition must be 'bool', got '{type(cond).__name__}'", stmt.line, stmt.column)
+                    raise KernTypeError(
+                        f"'while' condition must be 'bool', got '{type(cond).__name__}'",
+                        stmt.line,
+                        stmt.column,
+                    )
                 if not cond:
                     break
-                for s in stmt.body:
-                    self.execute(s)
+                self._execute_block(stmt.body, Environment(self.env))
+
 
         elif isinstance(stmt, ForStmt):
-            self.execute(stmt.init)
-            while True:
-                cond = self.evaluate(stmt.condition)
-                if not isinstance(cond, bool):
-                    raise KernTypeError(f"'for' condition must be 'bool', got '{type(cond).__name__}'", stmt.line, stmt.column)
-                if not cond:
-                    break
-                for s in stmt.body:
-                    self.execute(s)
-                self.execute(stmt.step)
+            previous = self.env
+            self.env = Environment(previous)
+            try:
+                self.execute(stmt.init)
+                while True:
+                    cond = self.evaluate(stmt.condition)
+                    if not isinstance(cond, bool):
+                        raise KernTypeError(f"'for' condition must be 'bool', got '{type(cond).__name__}'", stmt.line, stmt.column)
+                    if not cond:
+                        break
+                    self._execute_block(stmt.body, Environment(self.env))
+                    self.execute(stmt.step)
+            finally:
+                self.env = previous
 
+        elif isinstance(stmt, FnDeclStmt):
+            if stmt.name in self.functions or stmt.name in ("min", "max"):
+                raise KernNameError(f"Function '{stmt.name}' is already defined", stmt.line, stmt.column)
+            self.functions[stmt.name] = stmt
+
+        elif isinstance(stmt, ReturnStmt):
+            val = self.evaluate(stmt.value) if stmt.value is not None else None
+            raise ReturnSignal(val)
 
         else:
             raise KernRuntimeError(f"Unknown statement: {type(stmt).__name__}", stmt.line, stmt.column)
+
+    def _execute_block(self, statements: list[Stmt], env: Environment) -> None:
+        previous = self.env
+        self.env = env
+        try:
+            for stmt in statements:
+                self.execute(stmt)
+        finally:
+            self.env = previous
 
     def evaluate(self, expr: Expr) -> Any:
         if isinstance(expr, LiteralNode):
             return expr.value
 
         elif isinstance(expr, VarAccessNode):
-            if expr.name not in self.variables:
-                raise KernNameError(f"Unknown variable '{expr.name}'", expr.line, expr.column)
-            return self.variables[expr.name]
+            return self.env.get(expr.name, expr.line, expr.column)
 
         elif isinstance(expr, UnaryOpNode):
             val = self.evaluate(expr.operand)
@@ -223,6 +246,38 @@ class Interpreter:
                     return min(items) if expr.func_name == "min" else max(items)
                 except TypeError:
                     raise KernTypeError(f"Cannot compare incompatible types in '{expr.func_name}'", expr.line, expr.column)
+
+            elif expr.func_name in self.functions:
+                fn_stmt = self.functions[expr.func_name]
+                if len(args) != len(fn_stmt.params):
+                    raise KernRuntimeError(
+                        f"Function '{fn_stmt.name}' expects {len(fn_stmt.params)} arguments, got {len(args)}",
+                        expr.line,
+                        expr.column,
+                    )
+
+                fn_env = Environment(self.global_env)
+                for param, arg_val in zip(fn_stmt.params, args):
+                    if param.type_spec is not None:
+                        self._check_type(arg_val, param.type_spec, expr.line, expr.column)
+                    fn_env.define(param.name, arg_val, param.type_spec, expr.line, expr.column)
+
+                try:
+                    self._execute_block(fn_stmt.body, fn_env)
+                except ReturnSignal as ret:
+                    if fn_stmt.return_type is not None:
+                        self._check_type(ret.value, fn_stmt.return_type, expr.line, expr.column)
+                    return ret.value
+
+                if fn_stmt.return_type is not None:
+                    raise KernTypeError(
+                        f"Function '{fn_stmt.name}' must return '{fn_stmt.return_type.base_type}', got nothing",
+                        expr.line,
+                        expr.column,
+                    )
+                return None
+
+                
             else:
                 raise KernRuntimeError(f"Unknown function: '{expr.func_name}'", expr.line, expr.column)
 
@@ -238,30 +293,42 @@ class Interpreter:
 
     def _set_location(self, node: Expr, value: Any) -> None:
         if isinstance(node, VarAccessNode):
-            if node.name not in self.variables:
-                raise KernNameError(f"Undefined variable '{node.name}'", node.line, node.column)
-            if node.name in self.strict_types:
-                self._check_type(value, self.strict_types[node.name], node.line, node.column)
-            self.variables[node.name] = value
+            spec = self.env.get_type_spec(node.name)
+            if spec is not None:
+                self._check_type(value, spec, node.line, node.column)
+            self.env.assign(node.name, value, node.line, node.column)
+
         elif isinstance(node, IndexAccessNode):
             target = self.evaluate(node.target)
             idx = self.evaluate(node.index)
             if not isinstance(target, list):
-                raise KernTypeError(f"Cannot assign to index of type '{type(target).__name__}'", node.line, node.column)
+                raise KernTypeError(
+                    f"Cannot assign to index of type '{type(target).__name__}'",
+                    node.line,
+                    node.column,
+                )
 
             if isinstance(idx, bool) or not isinstance(idx, int):
-                raise KernTypeError(f"Array index must be 'int', got '{type(idx).__name__}'", node.line, node.column)
+                raise KernTypeError(
+                    f"Array index must be 'int', got '{type(idx).__name__}'",
+                    node.line,
+                    node.column,
+                )
 
-            # IndexOutError
             if idx < 0 or idx >= len(target):
-                raise KernRuntimeError(f"Index {idx} out of bounds for length {len(target)}", node.line, node.column)
-            
-            if isinstance(node.target, VarAccessNode) and node.target.name in self.strict_types:
-                spec = self.strict_types[node.target.name]
-                if spec.elem_type is not None:
+                raise KernRuntimeError(
+                    f"Index {idx} out of bounds for length {len(target)}",
+                    node.line,
+                    node.column,
+                )
+
+            if isinstance(node.target, VarAccessNode):
+                spec = self.env.get_type_spec(node.target.name)
+                if spec is not None and spec.elem_type is not None:
                     self._check_type(value, TypeSpec(spec.elem_type), node.line, node.column)
 
             target[idx] = value
+
 
     def _check_type(self, value: Any, spec: TypeSpec, line: int, column: int) -> None:
         type_map: dict[str, type] = {

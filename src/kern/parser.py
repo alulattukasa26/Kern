@@ -24,7 +24,10 @@ from .ast_nodes import (
     UnaryOpNode,
     IfStmt,
     WhileStmt,
-    ForStmt
+    ForStmt,
+    Param, 
+    FnDeclStmt, 
+    ReturnStmt
 )
 
 class Parser:
@@ -93,6 +96,43 @@ class Parser:
         else:
             raise KernSyntaxError("Expected '[' or '(' before condition", self._current().line, self._current().column)
 
+    def _parse_type_spec(self) -> TypeSpec:
+        if self._current().type in (
+            TokenType.TYPE_INT,
+            TokenType.TYPE_FLOAT,
+            TokenType.TYPE_STR,
+            TokenType.TYPE_BOOL,
+            TokenType.TYPE_LIST,
+        ):
+            type_token = self._advance()
+            return TypeSpec(base_type=type_token.value)
+
+        elif self._current().type == TokenType.TYPE_ARRAY:
+            self._advance()
+            self._expect(TokenType.LBRACKET, "Expected '[' after 'array'")
+            if self._current().type in (
+                TokenType.TYPE_INT,
+                TokenType.TYPE_FLOAT,
+                TokenType.TYPE_STR,
+                TokenType.TYPE_BOOL,
+            ):
+                elem_token = self._advance()
+                self._expect(TokenType.RBRACKET, "Expected ']' after array element type")
+                return TypeSpec(base_type="array", elem_type=elem_token.value)
+            else:
+                raise KernSyntaxError(
+                    f"Invalid array element type: '{self._current().value}'",
+                    self._current().line,
+                    self._current().column,
+                )
+        else:
+            raise KernSyntaxError(
+                f"Expected type name, got '{self._current().value}'",
+                self._current().line,
+                self._current().column,
+            )
+
+
     def _parse_block(self) -> list[Stmt]:
         self._expect(TokenType.LBRACE, "Expected '{' to start block")
         statemenets: list[Stmt] = []
@@ -144,6 +184,20 @@ class Parser:
 
         elif token.type == TokenType.IDENT:
             self._advance()
+            if self._current().type == TokenType.LPAREN:
+                self._advance()
+                args: list[Expr] = []
+                if self._current().type != TokenType.RPAREN:
+                    while True:
+                        args.append(self._parse_or())
+                        if self._current().type == TokenType.COMMA:
+                            self._advance()
+                            continue
+                        else:
+                            break
+                self._expect(TokenType.RPAREN, f"Expected ')' after '{token.value}' arguments")
+                return CallExprNode(token.value, args, line=token.line, column=token.column)
+
             node: Expr = VarAccessNode(token.value, line=token.line, column=token.column)
             while self._current().type == TokenType.LBRACKET:
                 self._advance()
@@ -151,6 +205,7 @@ class Parser:
                 self._expect(TokenType.RBRACKET, "Expected ']' after array index")
                 node = IndexAccessNode(node, idx, line=token.line, column=token.column)
             return node
+
 
         elif token.type == TokenType.LPAREN:
             self._advance()
@@ -201,41 +256,7 @@ class Parser:
 
         elif token.type == TokenType.MAKE:
             make_token = self._advance()
-            if self._current().type in (
-                TokenType.TYPE_INT,
-                TokenType.TYPE_FLOAT,
-                TokenType.TYPE_STR,
-                TokenType.TYPE_BOOL,
-                TokenType.TYPE_LIST,
-            ):
-                type_token = self._advance()
-                spec = TypeSpec(base_type=type_token.value)
-
-            elif self._current().type == TokenType.TYPE_ARRAY:
-                self._advance()
-                self._expect(TokenType.LBRACKET, "Expected '[' after 'array'")
-                if self._current().type in (
-                    TokenType.TYPE_INT,
-                    TokenType.TYPE_FLOAT,
-                    TokenType.TYPE_STR,
-                    TokenType.TYPE_BOOL,
-                ):
-                    elem_token = self._advance()
-                    self._expect(TokenType.RBRACKET, "Expected ']' after array element type")
-                    spec = TypeSpec(base_type="array", elem_type=elem_token.value)
-                else:
-                    raise KernSyntaxError(
-                        f"Invalid array element type: '{self._current().value}'",
-                        self._current().line,
-                        self._current().column,
-                    )
-            else:
-                raise KernSyntaxError(
-                    f"Expected type after 'make', got '{self._current().value}'",
-                    self._current().line,
-                    self._current().column,
-                )
-
+            spec = self._parse_type_spec()
             name_token = self._expect(TokenType.IDENT, "Expected variable name after type")
             self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
             value = self._parse_or()
@@ -301,6 +322,50 @@ class Parser:
             body = self._parse_block()
             return ForStmt(init, cond, step, body, line=for_token.line, column=for_token.column)
         
+        elif token.type == TokenType.FN:
+            fn_token = self._advance()
+            name_token = self._expect(TokenType.IDENT, "Expected function name after 'fn'")
+            self._expect(TokenType.LPAREN, "Expected '(' after function name")
+
+            params: list[Param] = []
+            if self._current().type != TokenType.RPAREN:
+                while True:
+                    param_type: TypeSpec | None = None
+                    if self._current().type in (
+                        TokenType.TYPE_INT,
+                        TokenType.TYPE_FLOAT,
+                        TokenType.TYPE_STR,
+                        TokenType.TYPE_BOOL,
+                        TokenType.TYPE_LIST,
+                        TokenType.TYPE_ARRAY,
+                    ):
+                        param_type = self._parse_type_spec()
+
+                    param_name = self._expect(TokenType.IDENT, "Expected parameter name")
+                    params.append(Param(param_name.value, param_type))
+
+                    if self._current().type == TokenType.COMMA:
+                        self._advance()
+                        continue
+                    else:
+                        break
+
+            self._expect(TokenType.RPAREN, "Expected ')' after function parameters")
+
+            return_type: TypeSpec | None = None
+            if self._current().type == TokenType.ARROW:
+                self._advance()
+                return_type = self._parse_type_spec()
+
+            body = self._parse_block()
+            return FnDeclStmt(name_token.value, params, return_type, body, line=fn_token.line, column=fn_token.column)
+
+        elif token.type == TokenType.RETURN:
+            ret_token = self._advance()
+            if self._current().type in (TokenType.NEWLINE, TokenType.RBRACE, TokenType.EOF):
+                return ReturnStmt(None, line=ret_token.line, column=ret_token.column)
+            value = self._parse_or()
+            return ReturnStmt(value, line=ret_token.line, column=ret_token.column)
 
         else:
             raise KernSyntaxError(f"Unexpected statement: '{token.value}'", token.line, token.column)

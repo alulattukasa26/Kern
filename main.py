@@ -5,14 +5,14 @@ from src.kern.errors import KernError
 
 def main() -> None:
     code = """
-    make int n = 5
-    make int res = 1
-
-    for [var i = 1, i <= n, i = i + 1] {
-        res = res * i
+    fn fact(int n) -> int {
+        if [n <= 1] {
+            return 1
+        }
+        return n * fact(n - 1)
     }
 
-    output res
+    output fact(5)
     """
 
     try:
