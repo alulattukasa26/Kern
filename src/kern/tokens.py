@@ -95,8 +95,8 @@ KEYWORDS: dict[str, TokenType] = {
     "output": TokenType.OUTPUT,
     "fn": TokenType.FN,
     "return": TokenType.RETURN,
-    "true": TokenType.TRUE,
-    "false": TokenType.FALSE,
+    "true": TokenType.BOOL,
+    "false": TokenType.BOOL,
     "len": TokenType.LEN,
 
     # Типы данных:

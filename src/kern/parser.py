@@ -309,8 +309,33 @@ class Parser:
 
         elif token.type == TokenType.OUTPUT:
             out_token = self._advance()
-            value = self._parse_or()
-            return OutputStmt(value, line=out_token.line, column=out_token.column)
+            end_expr: Expr | None = None
+            flush_expr: Expr | None = None
+
+            if self._current().type == TokenType.LPAREN:
+                self._advance()
+                val = self._parse_or()
+
+                while self._current().type == TokenType.COMMA:
+                    self._advance()
+                    kw_tok = self._expect(TokenType.IDENT, "Expected keyword argument ('end' or 'flush') in output()")
+                    self._expect(TokenType.ASSIGN, f"Expected '=' after '{kw_tok.value}'")
+                    if kw_tok.value == "end":
+                        end_expr = self._parse_or()
+                    elif kw_tok.value == "flush":
+                        flush_expr = self._parse_or()
+                    else:
+                        raise KernSyntaxError(
+                            f"Unknown parameter '{kw_tok.value}' in output()",
+                            kw_tok.line,
+                            kw_tok.column,
+                        )
+
+                self._expect(TokenType.RPAREN, "Expected ')' after output arguments")
+                return OutputStmt(val, end=end_expr, flush=flush_expr, line=out_token.line, column=out_token.column)
+
+            val = self._parse_or()
+            return OutputStmt(val, line=out_token.line, column=out_token.column)
 
         elif token.type == TokenType.IF:
             if_token = self._advance()

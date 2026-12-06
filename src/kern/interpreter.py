@@ -69,7 +69,22 @@ class Interpreter:
 
         elif isinstance(stmt, OutputStmt):
             val = self.evaluate(stmt.value)
-            print(val)
+            end_val = "\n"
+            if stmt.end is not None:
+                raw_end = self.evaluate(stmt.end)
+                if not isinstance(raw_end, str):
+                    raise KernTypeError(f"'end' in output() must be 'str', got '{type(raw_end).__name__}'", stmt.line, stmt.column)
+                end_val = raw_end
+
+            flush_val = False
+            if stmt.flush is not None:
+                raw_flush = self.evaluate(stmt.flush)
+                if not isinstance(raw_flush, bool):
+                    raise KernTypeError(f"'flush' in output() must be 'bool', got '{type(raw_flush).__name__}'", stmt.line, stmt.column)
+                flush_val = raw_flush
+
+            text = ("true" if val else "false") if isinstance(val, bool) else str(val)
+            print(text, end=end_val, flush=flush_val)
 
         elif isinstance(stmt, IfStmt):
             cond = self.evaluate(stmt.condition)
@@ -272,14 +287,6 @@ class Interpreter:
                     )
                 return None
 
-            elif expr.func_name == "len":
-                if len(args) != 1:
-                    raise KernRuntimeError(f"'len' expects exactly 1 argument, got {len(args)}", expr.line, expr.column)
-                if not isinstance(args[0], (list, str)):
-                    raise KernTypeError(f"'len' expects array or str, got '{type(args[0]).__name__}'", expr.line, expr.column)
-                return len(args[0])
-
-
             else:
                 raise KernRuntimeError(f"Unknown function: '{expr.func_name}'", expr.line, expr.column)
 
@@ -317,6 +324,32 @@ class Interpreter:
                         expr.column,
                     )
                 return target.isdigit()
+
+            elif expr.method_name == "len":
+                if len(args) != 1:
+                    raise KernRuntimeError(f"'len' expects exactly 1 argument, got {len(args)}", expr.line, expr.column)
+                if not isinstance(args[0], (list, str)):
+                    raise KernTypeError(f"'len' expects array or str, got '{type(args[0]).__name__}'", expr.line, expr.column)
+                return len(args[0])
+
+            elif expr.method_name == "sort":
+                if not isinstance(target, list):
+                    raise KernTypeError(f"Method 'sort' is only supported on arrays, got '{type(target).__name__}'", expr.line, expr.column)
+                if args:
+                    raise KernRuntimeError(f"'sort' takes 0 arguments, got '{len(args)}'", expr.line, expr.column)
+                try:
+                    target.sort()
+                except TypeError:
+                    raise KernTypeError("Cannot sort array with incompatible element types", expr.line, expr.column)
+                return None
+
+            elif expr.method_name == "reverse":
+                if not isinstance(target, list):
+                    raise KernTypeError(f"Method 'reverse' is only supported on arrays, got '{type(target).__name__}'", expr.line, expr.column)
+                if args:
+                    raise KernRuntimeError(f"'reverse' takes 0 arguments, got '{len(args)}'", expr.line, expr.column)
+                target.reverse()
+                return None
 
             raise KernRuntimeError(
                 f"Unknown method '{expr.method_name}' for type '{type(target).__name__}'",

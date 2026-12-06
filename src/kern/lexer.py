@@ -61,12 +61,28 @@ class Lexer:
                 else:
                     tokens.append(Token(TokenType.INT, int(num_str), line, col))
 
-            elif char == '"':
+            elif char in ('"', "'"):
+                quote = char
                 line, col = self.line, self.column
                 self._advance()
                 text = ""
-                while self._current() != '"' and self._current() != "":
-                    text += self._advance()
+                escape_map = {
+                    "n": "\n",
+                    "t": "\t",
+                    "r": "\r",
+                    "\\": "\\",
+                    '"': '"',
+                    "'": "'",
+                }
+                while self._current() != quote and self._current() != "":
+                    if self._current() == "\\":
+                        self._advance()
+                        esc = self._advance()
+                        if esc == "":
+                            raise KernSyntaxError("Unterminated escape sequence", line, col)
+                        text += escape_map.get(esc, "\\" + esc)
+                    else:
+                        text += self._advance()
                 if self._current() == "":
                     raise KernSyntaxError("Unterminated string", line, col)
                 else:
@@ -79,8 +95,12 @@ class Lexer:
                 while self._current().isalnum() or self._current() == "_":
                     word += self._advance()
                 token_type = KEYWORDS.get(word, TokenType.IDENT)
-                
-                tokens.append(Token(token_type, word, line, col))
+                if token_type == TokenType.BOOL:
+                    tokens.append(Token(TokenType.BOOL, word == "true", line, col))
+                else:
+                    tokens.append(Token(token_type, word, line, col))
+
+
             elif char + self._peek() in TWO_CHAR_TOKENS:
                 line, col = self.line, self.column
                 op = char + self._peek()

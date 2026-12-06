@@ -136,6 +136,48 @@ def builtin_str(args: list[Any], line: int, column: int) -> str:
         return "true" if val else "false"
     return str(val)
 
+def builtin_set(args: list[Any], line: int, column: int) -> list[Any]:
+    if not args:
+        return []
+    _ensure_exact_args("set", args, 1, line, column)
+    if not isinstance(args[0], (list, str)):
+        raise KernTypeError(f"'set' expects array or str, got '{type(args[0]).__name__}'", line, column)
+    # Сохраняем порядок первых вхождений, убирая дубликаты
+    seen: list[Any] = []
+    for item in args[0]:
+        if item not in seen:
+            seen.append(item)
+    return seen
+
+def builtin_ord(args: list[Any], line: int, column: int) -> int:
+    _ensure_exact_args("ord", args, 1, line, column)
+    if not isinstance(args[0], str) or len(args[0]) != 1:
+        raise KernTypeError("'ord' expects a single character string (length 1)", line, column)
+    return ord(args[0])
+
+def builtin_chr(args: list[Any], line: int, column: int) -> str:
+    _ensure_exact_args("chr", args, 1, line, column)
+    if isinstance(args[0], bool) or not isinstance(args[0], int):
+        raise KernTypeError(f"'chr' expects 'int', got '{type(args[0]).__name__}'", line, column)
+    try:
+        return chr(args[0])
+    except ValueError:
+        raise KernRuntimeError(f"Invalid character code {args[0]} in 'chr'", line, column)
+
+def builtin_sort(args: list[Any], line: int, column: int) -> list[Any]:
+    _ensure_exact_args("sort", args, 1, line, column)
+    if not isinstance(args[0], list):
+        raise KernTypeError(f"'sort' expects an array, got '{type(args[0]).__name__}'", line, column)
+    try:
+        return sorted(args[0])
+    except TypeError:
+        raise KernTypeError("Cannot sort array with incompatible element types", line, column)
+
+def builtin_reverse(args: list[Any], line: int, column: int) -> list[Any] | str:
+    _ensure_exact_args("reverse", args, 1, line, column)
+    if not isinstance(args[0], (list, str)):
+        raise KernTypeError(f"'reverse' expects array or str, got '{type(args[0]).__name__}'", line, column)
+    return args[0][::-1]
 
 BUILTINS: dict[str, Any] = {
     "len": builtin_len,
@@ -149,4 +191,9 @@ BUILTINS: dict[str, Any] = {
     "int": builtin_int,
     "float": builtin_float,
     "str": builtin_str,
+    "set": builtin_set,
+    "ord": builtin_ord,
+    "chr": builtin_chr,
+    "sort": builtin_sort,
+    "reverse": builtin_reverse,
 }

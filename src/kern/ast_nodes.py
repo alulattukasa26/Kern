@@ -91,6 +91,8 @@ class SwapStmt(Stmt):
 @dataclass(frozen=True)
 class OutputStmt(Stmt):
     value: Expr
+    end: Expr | None = None
+    flush: Expr | None = None
 
 @dataclass(frozen=True)
 class IfStmt(Stmt):

@@ -5,32 +5,20 @@ from src.kern.errors import KernError
 
 def main() -> None:
     code = """
-    fn partition(array[int] arr, int low, int high) -> int {
-        make int pivot = arr[high]
-        make int i = low - 1
+    output("Line 1\nLine 2\tTabbed", end="\n---\n", flush=true)
+    output("Hello", end=" ")
+    output("Kern!")
 
-        for [var j = low, j < high, j += 1] {
-            if [arr[j] <= pivot] {
-                i += 1
-                swap(arr[i], arr[j])
-            }
-        }
+    make array[int] dup = [5, 2, 5, 1, 2, 9]
+    output set(dup)             // [5, 2, 1, 9]
+    output sort(dup)            // [1, 2, 2, 5, 5, 9]
+    output reverse(dup)         // [9, 2, 1, 5, 2, 5]
 
-        swap(arr[i + 1], arr[high])
-        return i + 1
-    }
+    dup.sort()
+    output dup                  // [1, 2, 2, 5, 5, 9]
 
-    fn quick_sort(array[int] arr, int low, int high) {
-        if [low < high] {
-            make int pi = partition(arr, low, high)
-            quick_sort(arr, low, pi - 1)
-            quick_sort(arr, pi + 1, high)
-        }
-    }
-
-    make array[int] data = [38, 27, 43, 3, 9, 82, 10]
-    quick_sort(data, 0, len(data) - 1)
-    output data // [3, 9, 10, 27, 38, 43, 82]
+    output ord("A")             // 65
+    output chr(66)              // B
     """
 
     try:
