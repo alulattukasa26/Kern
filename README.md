@@ -52,23 +52,21 @@ output arr // [11, 12, 22, 25, 34, 64, 90]
 
 1. Clone the repository:
 ```bash
-git clone https://github.com
+git clone https://github.com/Kern
 cd kern
 ```
-
-2. Run the test script (requires Python 3.10+):
-```bash
-python main.py
-```
-
----
 
 ## 🗺 Roadmap
 
 - [x] **v0.1:** Lexer, AST, recursive descent parser, basic interpreter, and arithmetic operations.
 - [x] **v0.2:** Strict arrays (`array[type]`), indexing, variable reassignment, `swap`, `min`/`max`, comparisons, logical operators, `if/else`, and `while`/`for` loops.
 - [x] **v0.3:** Lexical scoping (`Environment`), user-defined functions (`fn`), `return`, and recursion.
-- [ ] **v0.4:** Array slicing (`arr[1:4]`), built-in `len(arr)`, compound assignments (`+=`, `-=`), and CLI file runner (`kern file.kern`).
+- [ ] **v0.4:** Array slicing (`arr[1:4]`), built-in `len(arr)`, and compound assignments (`+=`, `-=`).
+- [ ] **v0.5:** Core algorithmic & math built-ins: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, type casting (`int()`, `float()`, `str()`), and `.isdigit()`.
+- [ ] **v0.6:** Data structure & sequence utilities: `set`, `ord()` / `chr()`, `sort()`, and `reverse()`.
+- [ ] **v0.7:** Native `.krn` source files, CLI runner (`kern main.krn`), and file I/O operations.
+- [ ] **v0.8:** Module system — importing functions and algorithms across multiple `.krn` files.
+- [ ] **v0.9:** Dedicated `algo` construct (built-in step/swap counters, execution profiling, and memoization) + architecture prep for C.
 - [ ] **v1.0:** Rewriting the interpreter/compiler core in **C**.
 
 ---
