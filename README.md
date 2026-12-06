@@ -3,7 +3,7 @@
 ### ENG:
 **Kern** is a minimalistic, strict, and expressive programming language designed specifically for writing algorithms, data structures, and competitive programming solutions.
 
-> 🚀 **Project Status:** Active Development (`v0.7`). The current prototype is implemented in Python as a tree-walk interpreter with lexical scoping, functions, and recursion. Next major milestone: rewriting the core in **C** for maximum execution speed.
+> 🚀 **Project Status:** Active Development (`v0.8`). The current prototype is implemented in Python as a tree-walk interpreter with lexical scoping, functions, and recursion. Next major milestone: rewriting the core in **C** for maximum execution speed.
 
 ---
 
@@ -76,7 +76,7 @@ cd kern
 - [x] **v0.5:** Core algorithmic & math built-ins: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, type casting (`int()`, `float()`, `str()`), and `.isdigit()`.
 - [x] **v0.6:** Data structure & sequence utilities: `set`, `ord()` / `chr()`, `sort()`, and `reverse()`.
 - [x] **v0.7:** Native `.krn` source files, CLI runner (`kern main.krn`), and file I/O operations.
-- [ ] **v0.8:** Module system — importing functions and algorithms across multiple `.krn` files.
+- [x] **v0.8:** Module system — importing functions and algorithms across multiple `.krn` files.
 - [ ] **v0.9:** Dedicated `algo` construct (built-in step/swap counters, execution profiling, and memoization) + architecture prep for C.
 - [ ] **v1.0:** Rewriting the interpreter/compiler core in **C**.
 
@@ -92,7 +92,7 @@ Built from scratch by [@alulattukasa26](https://github.com/alulattukasa26/) as a
 
 **Kern** — это минималистичный, строгий и выразительный язык программирования, разработанный специально для написания алгоритмов, структур данных и решений для соревновательных программ.
 
-> 🚀 **Статус проекта:** Активная разработка (`v0.7`). Текущий прототип реализован на Python как интерпретатор обхода дерева с лексической областью видимости, функциями и рекурсией. Следующий важный этап: переписывание ядра на **C** для максимальной скорости выполнения.
+> 🚀 **Статус проекта:** Активная разработка (`v0.8`). Текущий прототип реализован на Python как интерпретатор обхода дерева с лексической областью видимости, функциями и рекурсией. Следующий важный этап: переписывание ядра на **C** для максимальной скорости выполнения.
 
 ---
 
@@ -180,7 +180,7 @@ cd kern
 
 - [x] **v0.7:** Нативные исходные файлы `.krn`, запуск через командную строку (`kern main.krn`) и операции ввода-вывода файлов.
 
-- [ ] **v0.8:** Модульная система — импорт функций и алгоритмов из нескольких файлов `.krn`.
+- [x] **v0.8:** Модульная система — импорт функций и алгоритмов из нескольких файлов `.krn`.
 
 - [ ] **v0.9:** Специализированная конструкция `algo` (встроенные счетчики шагов/замен, профилирование выполнения и мемоизация) + подготовка архитектуры для C.
 

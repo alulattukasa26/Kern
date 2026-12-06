@@ -1,0 +1,2 @@
+[console_scripts]
+kern = src.kern.cli:main

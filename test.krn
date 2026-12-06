@@ -1,5 +1,8 @@
+from script.krn take factorial
+
 write_file("output.txt", "Hello from Kern v0.7!\n")
 append_file("output.txt", "Line 2: File I/O works!")
 
 make str data = read_file("output.txt")
 output data
+output factorial(5) // 120

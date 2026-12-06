@@ -21,7 +21,8 @@ from .ast_nodes import (
     ReturnStmt,
     SliceAccessNode,
     MethodCallNode,
-    ExprStmt
+    ExprStmt,
+    ImportStmt
 )
 from .errors import (
     KernRuntimeError,
@@ -32,6 +33,7 @@ from .errors import (
 from .environment import Environment
 from .tokens import TokenType
 from .builtins import BUILTINS
+from pathlib import Path
 
 class ReturnSignal(Exception):
     def __init__(self, value: Any) -> None:
@@ -39,10 +41,13 @@ class ReturnSignal(Exception):
 
 
 class Interpreter:
-    def __init__(self) -> None:
+    def __init__(self, base_dir: Path | None = None) -> None:
         self.global_env = Environment()
         self.env = self.global_env
         self.functions: dict[str, FnDeclStmt] = {}
+        self.base_dir = base_dir or Path.cwd()
+        self._loaded_modules: dict[Path, Interpreter] = {}
+
 
     def run(self, statements: list[Stmt]) -> None:
         for stmt in statements:
@@ -135,6 +140,53 @@ class Interpreter:
 
         elif isinstance(stmt, ExprStmt):
             self.evaluate(stmt.expr)
+
+        elif isinstance(stmt, ImportStmt):
+            from .lexer import Lexer
+            from .parser import Parser
+
+            mod_file = Path(stmt.module_path)
+            if not mod_file.is_absolute():
+                mod_file = (self.base_dir / mod_file).resolve()
+            if mod_file.suffix == "":
+                mod_file = mod_file.with_suffix(".krn")
+
+            if not mod_file.exists():
+                raise KernRuntimeError(f"Module '{stmt.module_path}' not found", stmt.line, stmt.column)
+
+            if mod_file not in self._loaded_modules:
+                mod_code = mod_file.read_text(encoding="utf-8")
+                mod_tokens = Lexer(mod_code).tokenize()
+                mod_ast = Parser(mod_tokens).parse()
+
+                mod_interp = Interpreter(base_dir=mod_file.parent)
+                mod_interp._loaded_modules = self._loaded_modules
+                self._loaded_modules[mod_file] = mod_interp
+                mod_interp.run(mod_ast)
+            else:
+                mod_interp = self._loaded_modules[mod_file]
+
+            if stmt.names is None:
+                for fn_name, fn_node in mod_interp.functions.items():
+                    self.functions[fn_name] = fn_node
+                for var_name, var_val in mod_interp.global_env.values.items():
+                    self.global_env.values[var_name] = var_val
+                    if var_name in mod_interp.global_env.types:
+                        self.global_env.types[var_name] = mod_interp.global_env.types[var_name]
+            else:
+                for name in stmt.names:
+                    if name in mod_interp.functions:
+                        self.functions[name] = mod_interp.functions[name]
+                    elif name in mod_interp.global_env.values:
+                        self.global_env.values[name] = mod_interp.global_env.values[name]
+                        if name in mod_interp.global_env.types:
+                            self.global_env.types[name] = mod_interp.global_env.types[name]
+                    else:
+                        raise KernNameError(
+                            f"Cannot import '{name}' from '{stmt.module_path}'",
+                            stmt.line,
+                            stmt.column,
+                        )
 
         else:
             raise KernRuntimeError(f"Unknown statement: {type(stmt).__name__}", stmt.line, stmt.column)

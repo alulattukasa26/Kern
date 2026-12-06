@@ -4,25 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kern-lang"
-version = "0.7.0"
-description = "A minimalistic, strict, and expressive programming language designed for algorithms and data structures."
+version = "0.8.0"
+description = "Minimalistic programming language for algorithms and competitive programming"
 readme = "README.md"
-license = { file = "LICENSE" }
 requires-python = ">=3.10"
-authors = [
-    { name = "alulattuk", email = "alulattuk@gmail.com" }
-]
-keywords = ["programming-language", "interpreter", "algorithms", "compiler", "ast"]
-classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Software Development :: Interpreters",
-]
+
+[project.scripts]
+kern = "src.kern.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
+include = ["src*"]

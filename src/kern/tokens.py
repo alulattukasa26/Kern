@@ -20,6 +20,9 @@ class TokenType(Enum):
     TRUE = auto()
     FALSE = auto()
     LEN = auto()
+    FROM = auto()
+    TAKE = auto()
+
 
     # Типы данных:
     TYPE_INT = auto()
@@ -98,6 +101,9 @@ KEYWORDS: dict[str, TokenType] = {
     "true": TokenType.BOOL,
     "false": TokenType.BOOL,
     "len": TokenType.LEN,
+    "from": TokenType.FROM,
+    "take": TokenType.TAKE,
+
 
     # Типы данных:
     "int": TokenType.TYPE_INT,

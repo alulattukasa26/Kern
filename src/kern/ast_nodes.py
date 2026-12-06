@@ -131,3 +131,8 @@ class ReturnStmt(Stmt):
 @dataclass(frozen=True)
 class ExprStmt(Stmt):
     expr: Expr
+
+@dataclass(frozen=True)
+class ImportStmt(Stmt):
+    module_path: str
+    names: list[str] | None

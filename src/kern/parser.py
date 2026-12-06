@@ -30,7 +30,8 @@ from .ast_nodes import (
     ReturnStmt,
     SliceAccessNode,
     MethodCallNode,
-    ExprStmt
+    ExprStmt,
+    ImportStmt
 )
 
 class Parser:
@@ -419,6 +420,39 @@ class Parser:
                 return ReturnStmt(None, line=ret_token.line, column=ret_token.column)
             value = self._parse_or()
             return ReturnStmt(value, line=ret_token.line, column=ret_token.column)
+
+        elif token.type == TokenType.FROM:
+            from_tok = self._advance()
+
+            # Поддерживаем и строку ("scripts.krn"), и путь без кавычек (scripts.krn)
+            if self._current().type == TokenType.STRING:
+                module_path = self._advance().value
+            else:
+                parts: list[str] = []
+                first_part = self._expect(TokenType.IDENT, "Expected module name or file path after 'from'")
+                parts.append(first_part.value)
+                while self._current().type == TokenType.DOT:
+                    self._advance()
+                    next_part = self._expect(TokenType.IDENT, "Expected identifier after '.' in module path")
+                    parts.append(next_part.value)
+                module_path = ".".join(parts)
+
+            self._expect(TokenType.TAKE, "Expected 'take' after module name")
+
+            if self._current().type == TokenType.MUL:
+                self._advance()
+                return ImportStmt(module_path, None, line=from_tok.line, column=from_tok.column)
+
+            names: list[str] = []
+            while True:
+                name_tok = self._expect(TokenType.IDENT, "Expected function or variable name after 'take'")
+                names.append(name_tok.value)
+                if self._current().type == TokenType.COMMA:
+                    self._advance()
+                    continue
+                break
+
+            return ImportStmt(module_path, names, line=from_tok.line, column=from_tok.column)
 
         else:
             raise KernSyntaxError(f"Unexpected statement: '{token.value}'", token.line, token.column)
