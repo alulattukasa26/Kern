@@ -179,6 +179,46 @@ def builtin_reverse(args: list[Any], line: int, column: int) -> list[Any] | str:
         raise KernTypeError(f"'reverse' expects array or str, got '{type(args[0]).__name__}'", line, column)
     return args[0][::-1]
 
+def builtin_read_file(args: list[Any], line: int, column: int) -> str:
+    _ensure_exact_args("read_file", args, 1, line, column)
+    path = args[0]
+    if not isinstance(path, str):
+        raise KernTypeError(f"'read_file' expects file path as 'str', got '{type(path).__name__}'", line, column)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read()
+    except OSError as e:
+        raise KernRuntimeError(f"Failed to read file '{path}': {e.strerror or e}", line, column)
+
+def builtin_write_file(args: list[Any], line: int, column: int) -> bool:
+    _ensure_exact_args("write_file", args, 2, line, column)
+    path, content = args[0], args[1]
+    if not isinstance(path, str):
+        raise KernTypeError(f"'write_file' path must be 'str', got '{type(path).__name__}'", line, column)
+    if not isinstance(content, str):
+        raise KernTypeError(f"'write_file' content must be 'str', got '{type(content).__name__}'", line, column)
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        return True
+    except OSError as e:
+        raise KernRuntimeError(f"Failed to write file '{path}': {e.strerror or e}", line, column)
+
+def builtin_append_file(args: list[Any], line: int, column: int) -> bool:
+    _ensure_exact_args("append_file", args, 2, line, column)
+    path, content = args[0], args[1]
+    if not isinstance(path, str):
+        raise KernTypeError(f"'append_file' path must be 'str', got '{type(path).__name__}'", line, column)
+    if not isinstance(content, str):
+        raise KernTypeError(f"'append_file' content must be 'str', got '{type(content).__name__}'", line, column)
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(content)
+        return True
+    except OSError as e:
+        raise KernRuntimeError(f"Failed to append to file '{path}': {e.strerror or e}", line, column)
+
+
 BUILTINS: dict[str, Any] = {
     "len": builtin_len,
     "min": builtin_min,
@@ -196,4 +236,7 @@ BUILTINS: dict[str, Any] = {
     "chr": builtin_chr,
     "sort": builtin_sort,
     "reverse": builtin_reverse,
+    "read_file": builtin_read_file,
+    "write_file": builtin_write_file,
+    "append_file": builtin_append_file,
 }
