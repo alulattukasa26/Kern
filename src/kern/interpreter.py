@@ -13,7 +13,10 @@ from .ast_nodes import (
     CallExprNode, 
     AssignStmt, 
     SwapStmt,
-    UnaryOpNode
+    UnaryOpNode,
+    ForStmt,
+    WhileStmt,
+    IfStmt
 )
 from .errors import (
     KernRuntimeError,
@@ -62,6 +65,40 @@ class Interpreter:
         elif isinstance(stmt, OutputStmt):
             val = self.evaluate(stmt.value)
             print(val)
+
+        elif isinstance(stmt, IfStmt):
+            cond = self.evaluate(stmt.condition)
+            if not isinstance(cond, bool):
+                raise KernTypeError(f"'if' condition must be 'bool', got '{type(cond).__name__}'", stmt.line, stmt.column)
+            if cond:
+                for s in stmt.then_block:
+                    self.execute(s)
+            elif stmt.else_block is not None:
+                for s in stmt.else_block:
+                    self.execute(s)
+
+        elif isinstance(stmt, WhileStmt):
+            while True:
+                cond = self.evaluate(stmt.condition)
+                if not isinstance(cond, bool):
+                    raise KernTypeError(f"'while' condition must be 'bool', got '{type(cond).__name__}'", stmt.line, stmt.column)
+                if not cond:
+                    break
+                for s in stmt.body:
+                    self.execute(s)
+
+        elif isinstance(stmt, ForStmt):
+            self.execute(stmt.init)
+            while True:
+                cond = self.evaluate(stmt.condition)
+                if not isinstance(cond, bool):
+                    raise KernTypeError(f"'for' condition must be 'bool', got '{type(cond).__name__}'", stmt.line, stmt.column)
+                if not cond:
+                    break
+                for s in stmt.body:
+                    self.execute(s)
+                self.execute(stmt.step)
+
 
         else:
             raise KernRuntimeError(f"Unknown statement: {type(stmt).__name__}", stmt.line, stmt.column)

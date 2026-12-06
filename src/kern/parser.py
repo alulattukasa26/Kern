@@ -21,7 +21,10 @@ from .ast_nodes import (
     AssignStmt,
     SwapStmt,
     ArrayLiteralNode,
-    UnaryOpNode
+    UnaryOpNode,
+    IfStmt,
+    WhileStmt,
+    ForStmt
 )
 
 class Parser:
@@ -68,6 +71,31 @@ class Parser:
             right = self._parse_expr()
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
+
+    def _parse_condition(self) -> Expr:
+        if self._current().type == TokenType.LBRACKET:
+            self._advance()
+            cond = self._parse_or()
+            self._expect(TokenType.RBRACKET, "Expected ']' after condition")
+            return cond
+        elif self._current().type == TokenType.LPAREN:
+            self._advance()
+            cond = self._parse_or()
+            self._expect(TokenType.RPAREN, "Expected ')' after condition")
+            return cond
+        else:
+            raise KernSyntaxError("Expected '[' or '(' before condition", self._current().line, self._current().column)
+
+    def _parse_block(self) -> list[Stmt]:
+        self._expect(TokenType.LBRACE, "Expected '{' to start block")
+        statemenets: list[Stmt] = []
+        while self._current().type != TokenType.RBRACE and self._current().type != TokenType.EOF:
+            if self._current().type == TokenType.NEWLINE:
+                self._advance()
+                continue
+            statemenets.append(self._parse_statement())
+        self._expect(TokenType.RBRACE, "Expected '}' at the end of block")
+        return statemenets
 
     def _parse_not(self) -> Expr:
         if self._current().type in (TokenType.NOT, TokenType.MINUS):
@@ -227,6 +255,45 @@ class Parser:
             out_token = self._advance()
             value = self._parse_or()
             return OutputStmt(value, line=out_token.line, column=out_token.column)
+
+        elif token.type == TokenType.IF:
+            if_token = self._advance()
+            cond = self._parse_condition()
+            then_block = self._parse_block()
+            else_block = None
+            if self._current().type == TokenType.ELSE:
+                self._advance()
+                else_block = self._parse_block()
+            return IfStmt(cond, then_block, else_block, line=if_token.line, column=if_token.column)
+
+        elif token.type == TokenType.WHILE:
+            while_token = self._advance()
+            cond = self._parse_condition()
+            body = self._parse_block()
+            return WhileStmt(cond, body, line=while_token.line, column=while_token.column)
+
+        elif token.type == TokenType.FOR:
+            for_token = self._advance()
+            if self._current().type == TokenType.LBRACKET:
+                self._advance()
+                close_type = TokenType.RBRACKET
+                close_char = "]"
+            elif self._current().type == TokenType.LPAREN:
+                self._advance()
+                close_type = TokenType.RPAREN
+                close_char = ")"
+            else:
+                raise KernSyntaxError("Expected '[' or '(' after 'for'", self._current().line, self._current().column)
+            init = self._parse_statement()
+            self._expect(TokenType.COMMA, "Expected ',' after loop initializer")
+            cond = self._parse_or()
+            self._expect(TokenType.COMMA, "Expected ',' after loop condition")
+            step = self._parse_statement()
+            self._expect(close_type, f"Expected '{close_char}' after loop step")
+
+            body = self._parse_block()
+            return ForStmt(init, cond, step, body, line=for_token.line, column=for_token.column)
+        
 
         else:
             raise KernSyntaxError(f"Unexpected statement: '{token.value}'", token.line, token.column)

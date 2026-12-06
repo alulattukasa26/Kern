@@ -78,3 +78,22 @@ class SwapStmt(Stmt):
 @dataclass(frozen=True)
 class OutputStmt(Stmt):
     value: Expr
+
+@dataclass(frozen=True)
+class IfStmt(Stmt):
+    condition: Expr
+    then_block: list[Stmt]
+    else_block: list[Stmt]
+
+@dataclass(frozen=True)
+class WhileStmt(Stmt):
+    condition: Expr
+    body: list[Stmt]
+
+@dataclass(frozen=True)
+class ForStmt(Stmt):
+    init: Stmt
+    condition: Expr
+    step: Stmt
+    body: list[Stmt]
+
