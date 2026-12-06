@@ -5,14 +5,16 @@ from src.kern.errors import KernError
 
 def main() -> None:
     code = """
-    fn fact(int n) -> int {
-        if [n <= 1] {
-            return 1
-        }
-        return n * fact(n - 1)
+    make array[int] nums = [10, 20, 30, 40, 50]
+    make int total = 0
+
+    for [var i = 0, i < len(nums), i += 1] {
+        total += nums[i]
     }
 
-    output fact(5)
+    output total        // 150
+    output nums[1:4]    // [20, 30, 40]
+    output nums[:2]     // [10, 20]
     """
 
     try:

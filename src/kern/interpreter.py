@@ -18,7 +18,8 @@ from .ast_nodes import (
     WhileStmt,
     IfStmt,
     FnDeclStmt,
-    ReturnStmt
+    ReturnStmt,
+    SliceAccessNode
 )
 from .errors import (
     KernRuntimeError,
@@ -108,7 +109,7 @@ class Interpreter:
                 self.env = previous
 
         elif isinstance(stmt, FnDeclStmt):
-            if stmt.name in self.functions or stmt.name in ("min", "max"):
+            if stmt.name in self.functions or stmt.name in ("min", "max", "len"):
                 raise KernNameError(f"Function '{stmt.name}' is already defined", stmt.line, stmt.column)
             self.functions[stmt.name] = stmt
 
@@ -277,9 +278,32 @@ class Interpreter:
                     )
                 return None
 
-                
+            elif expr.func_name == "len":
+                if len(args) != 1:
+                    raise KernRuntimeError(f"'len' expects exactly 1 argument, got {len(args)}", expr.line, expr.column)
+                if not isinstance(args[0], (list, str)):
+                    raise KernTypeError(f"'len' expects array or str, got '{type(args[0]).__name__}'", expr.line, expr.column)
+                return len(args[0])
+
+
             else:
                 raise KernRuntimeError(f"Unknown function: '{expr.func_name}'", expr.line, expr.column)
+
+        elif isinstance(expr, SliceAccessNode):
+            target = self.evaluate(expr.target)
+            if not isinstance(target, (list, str)):
+                raise KernTypeError(f"Cannot slice type '{type(target).__name__}'", expr.line, expr.column)
+
+            start = self.evaluate(expr.start) if expr.start is not None else None
+            end = self.evaluate(expr.end) if expr.end is not None else None
+
+            if start is not None and (isinstance(start, bool) or not isinstance(start, int)):
+                raise KernTypeError(f"Slice start must be 'int', got '{type(start).__name__}'", expr.line, expr.column)
+            if end is not None and (isinstance(end, bool) or not isinstance(end, int)):
+                raise KernTypeError(f"Slice end must be 'int', got '{type(end).__name__}'", expr.line, expr.column)
+
+            return target[start:end]
+
 
         else:
             raise KernRuntimeError(f"Unknown expression: {type(expr).__name__}", expr.line, expr.column)

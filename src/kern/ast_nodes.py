@@ -58,6 +58,13 @@ class CallExprNode(Expr):
     func_name: str
     args: list[Expr]
 
+@dataclass(frozen=True)
+class SliceAccessNode(Expr):
+    target: Expr
+    start: Expr | None
+    end: Expr | None
+
+
 # Узлы инструкций Stmt
 @dataclass(frozen=True)
 class VarDeclStmt(Stmt):
@@ -96,7 +103,7 @@ class ForStmt(Stmt):
     condition: Expr
     step: Stmt
     body: list[Stmt]
-    
+
 @dataclass(frozen=True)
 class Param:
     name: str

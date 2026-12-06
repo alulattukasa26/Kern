@@ -19,6 +19,7 @@ class TokenType(Enum):
     ARROW = auto()
     TRUE = auto()
     FALSE = auto()
+    LEN = auto()
 
     # Типы данных:
     TYPE_INT = auto()
@@ -94,6 +95,7 @@ KEYWORDS: dict[str, TokenType] = {
     "return": TokenType.RETURN,
     "true": TokenType.TRUE,
     "false": TokenType.FALSE,
+    "len": TokenType.LEN,
 
     # Типы данных:
     "int": TokenType.TYPE_INT,

@@ -27,7 +27,8 @@ from .ast_nodes import (
     ForStmt,
     Param, 
     FnDeclStmt, 
-    ReturnStmt
+    ReturnStmt,
+    SliceAccessNode
 )
 
 class Parser:
@@ -201,9 +202,22 @@ class Parser:
             node: Expr = VarAccessNode(token.value, line=token.line, column=token.column)
             while self._current().type == TokenType.LBRACKET:
                 self._advance()
-                idx = self._parse_or()
-                self._expect(TokenType.RBRACKET, "Expected ']' after array index")
-                node = IndexAccessNode(node, idx, line=token.line, column=token.column)
+                if self._current().type == TokenType.COLON:
+                    self._advance()
+                    end = None if self._current().type == TokenType.RBRACKET else self._parse_or()
+                    self._expect(TokenType.RBRACKET, "Expected ']' after slice")
+                    node = SliceAccessNode(node, None, end, line=token.line, column=token.column)
+                else:
+                    first_expr = self._parse_or()
+                    if self._current().type == TokenType.COLON:
+                        self._advance()
+                        end = None if self._current().type == TokenType.RBRACKET else self._parse_or()
+                        self._expect(TokenType.RBRACKET, "Expected ']' after slice")
+                        node = SliceAccessNode(node, first_expr, end, line=token.line, column=token.column)
+                    else:
+                        self._expect(TokenType.RBRACKET, "Expected ']' after array index")
+                        node = IndexAccessNode(node, first_expr, line=token.line, column=token.column)
+
             return node
 
 
@@ -227,7 +241,7 @@ class Parser:
             self._expect(TokenType.RBRACKET, "Expected ']' at the end of array literal")
             return ArrayLiteralNode(elements, line=token.line, column=token.column)
 
-        elif token.type in (TokenType.MIN, TokenType.MAX):
+        elif token.type in (TokenType.MIN, TokenType.MAX, TokenType.LEN):
             op_token = self._advance()
             self._expect(TokenType.LPAREN, f"Expected '(' after '{op_token.value}'")
             args: list[Expr] = []
@@ -275,9 +289,20 @@ class Parser:
             target = self._parse_primary()
             if not isinstance(target, (VarAccessNode, IndexAccessNode)):
                 raise KernSyntaxError("Invalid assignment target", token.line, token.column)
-            self._expect(TokenType.ASSIGN, "Expected '=' in assignment")
-            value = self._parse_or()
-            return AssignStmt(target, value, line=token.line, column=token.column)
+
+            op_tok = self._current()
+            if op_tok.type == TokenType.ASSIGN:
+                self._advance()
+                value = self._parse_or()
+                return AssignStmt(target, value, line=token.line, column=token.column)
+            elif op_tok.type in (TokenType.PLUS_ASSIGN, TokenType.MINUS_ASSIGN):
+                self._advance()
+                rhs = self._parse_or()
+                bin_op = TokenType.PLUS if op_tok.type == TokenType.PLUS_ASSIGN else TokenType.MINUS
+                desugared = BinaryOpNode(target, bin_op, rhs, line=op_tok.line, column=op_tok.column)
+                return AssignStmt(target, desugared, line=token.line, column=token.column)
+            else:
+                raise KernSyntaxError("Expected '=', '+=' or '-=' in assignment", op_tok.line, op_tok.column)
 
         elif token.type == TokenType.OUTPUT:
             out_token = self._advance()
