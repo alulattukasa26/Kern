@@ -1,7 +1,7 @@
-from ..src.kern.lexer import Lexer
-from ..src.kern.parser import Parser
-from ..src.kern.interpreter import Interpreter
-from ..src.kern.errors import KernError
+from src.kern.lexer import Lexer
+from src.kern.parser import Parser
+from src.kern.interpreter import Interpreter
+from src.kern.errors import KernError
 
 def main() -> None:
     code = """

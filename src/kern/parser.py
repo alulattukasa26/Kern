@@ -48,11 +48,18 @@ class Parser:
         else:
             raise KernSyntaxError(error_msg, curr_tok.line, curr_tok.column)
 
+    def _parse_unary(self) -> Expr:
+        if self._current().type in (TokenType.NOT, TokenType.MINUS):
+            op_token = self._advance()
+            operand = self._parse_unary()
+            return UnaryOpNode(op_token.type, operand, line=op_token.line, column=op_token.column)
+        return self._parse_primary()
+
     def _parse_term(self) -> Expr:
-        left = self._parse_not()
+        left = self._parse_unary()
         while self._current().type in (TokenType.MUL, TokenType.DIV, TokenType.MOD):
             op_token = self._advance()
-            right = self._parse_not()
+            right = self._parse_unary()
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
 
@@ -103,19 +110,19 @@ class Parser:
             operand = self._parse_not()
             return UnaryOpNode(op_token.type, operand, line=op_token.line, column=op_token.column)
         else:
-            return self._parse_primary()
+            return self._parse_comparison()
 
     def _parse_and(self) -> Expr:
-        left = self._parse_not()
-        while self._current().type in TokenType.AND:
+        left = self._parse_comparison()
+        while self._current().type == TokenType.AND:
             op_token = self._advance()
-            right = self._parse_not()
+            right = self._parse_comparison()
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
 
     def _parse_or(self) -> Expr:
         left = self._parse_and()
-        while self._current().type in TokenType.OR:
+        while self._current().type == TokenType.OR:
             op_token = self._advance()
             right = self._parse_and()
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
