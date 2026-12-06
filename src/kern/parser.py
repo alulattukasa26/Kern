@@ -20,7 +20,8 @@ from .ast_nodes import (
     CallExprNode,
     AssignStmt,
     SwapStmt,
-    ArrayLiteralNode
+    ArrayLiteralNode,
+    UnaryOpNode
 )
 
 class Parser:
@@ -45,10 +46,10 @@ class Parser:
             raise KernSyntaxError(error_msg, curr_tok.line, curr_tok.column)
 
     def _parse_term(self) -> Expr:
-        left = self._parse_primary()
+        left = self._parse_not()
         while self._current().type in (TokenType.MUL, TokenType.DIV, TokenType.MOD):
             op_token = self._advance()
-            right = self._parse_primary()
+            right = self._parse_not()
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
 
@@ -60,6 +61,37 @@ class Parser:
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
 
+    def _parse_comparison(self) -> Expr:
+        left = self._parse_expr()
+        while self._current().type in (TokenType.EQ, TokenType.NEQ, TokenType.LT, TokenType.GT, TokenType.LTE, TokenType.GTE):
+            op_token = self._advance()
+            right = self._parse_expr()
+            left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
+        return left
+
+    def _parse_not(self) -> Expr:
+        if self._current().type in (TokenType.NOT, TokenType.MINUS):
+            op_token = self._advance()
+            operand = self._parse_not()
+            return UnaryOpNode(op_token.type, operand, line=op_token.line, column=op_token.column)
+        else:
+            return self._parse_primary()
+
+    def _parse_and(self) -> Expr:
+        left = self._parse_not()
+        while self._current().type in TokenType.AND:
+            op_token = self._advance()
+            right = self._parse_not()
+            left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
+        return left
+
+    def _parse_or(self) -> Expr:
+        left = self._parse_and()
+        while self._current().type in TokenType.OR:
+            op_token = self._advance()
+            right = self._parse_and()
+            left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
+        return left
     
     def _parse_primary(self) -> Expr:
         token = self._current()
@@ -80,14 +112,14 @@ class Parser:
             node: Expr = VarAccessNode(token.value, line=token.line, column=token.column)
             while self._current().type == TokenType.LBRACKET:
                 self._advance()
-                idx = self._parse_expr()
+                idx = self._parse_or()
                 self._expect(TokenType.RBRACKET, "Expected ']' after array index")
                 node = IndexAccessNode(node, idx, line=token.line, column=token.column)
             return node
 
         elif token.type == TokenType.LPAREN:
             self._advance()
-            expr = self._parse_expr()
+            expr = self._parse_or()
             self._expect(TokenType.RPAREN, "Expected ')' after expression")
             return expr
 
@@ -96,7 +128,7 @@ class Parser:
             elements: list[Expr] = []
             if self._current().type != TokenType.RBRACKET:
                 while True:
-                    elements.append(self._parse_expr())
+                    elements.append(self._parse_or())
                     if self._current().type == TokenType.COMMA:
                         self._advance()
                         continue
@@ -111,7 +143,7 @@ class Parser:
             args: list[Expr] = []
             if self._current().type != TokenType.RPAREN:
                 while True:
-                    args.append(self._parse_expr())
+                    args.append(self._parse_or())
                     if self._current().type == TokenType.COMMA:
                         self._advance()
                         continue
@@ -129,7 +161,7 @@ class Parser:
             var_token = self._advance()
             name_token = self._expect(TokenType.IDENT, "Expected variable name after 'var'")
             self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
-            value = self._parse_expr()
+            value = self._parse_or()
             return VarDeclStmt(name_token.value, value, type_spec=None, line=var_token.line, column=var_token.column)
 
         elif token.type == TokenType.MAKE:
@@ -171,15 +203,15 @@ class Parser:
 
             name_token = self._expect(TokenType.IDENT, "Expected variable name after type")
             self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
-            value = self._parse_expr()
+            value = self._parse_or()
             return VarDeclStmt(name_token.value, value, type_spec=spec, line=make_token.line, column=make_token.column)
 
         elif token.type == TokenType.SWAP:
             swap_token = self._advance()
             self._expect(TokenType.LPAREN, "Expected '(' after 'swap'")
-            left = self._parse_expr()
+            left = self._parse_or()
             self._expect(TokenType.COMMA, "Expected ',' between swap arguments")
-            right = self._parse_expr()
+            right = self._parse_or()
             self._expect(TokenType.RPAREN, "Expected ')' after swap arguments")
             return SwapStmt(left, right, line=swap_token.line, column=swap_token.column)
 
@@ -188,12 +220,12 @@ class Parser:
             if not isinstance(target, (VarAccessNode, IndexAccessNode)):
                 raise KernSyntaxError("Invalid assignment target", token.line, token.column)
             self._expect(TokenType.ASSIGN, "Expected '=' in assignment")
-            value = self._parse_expr()
+            value = self._parse_or()
             return AssignStmt(target, value, line=token.line, column=token.column)
 
         elif token.type == TokenType.OUTPUT:
             out_token = self._advance()
-            value = self._parse_expr()
+            value = self._parse_or()
             return OutputStmt(value, line=out_token.line, column=out_token.column)
 
         else:

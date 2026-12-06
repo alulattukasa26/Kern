@@ -12,7 +12,8 @@ from .ast_nodes import (
     IndexAccessNode, 
     CallExprNode, 
     AssignStmt, 
-    SwapStmt
+    SwapStmt,
+    UnaryOpNode
 )
 from .errors import (
     KernRuntimeError,
@@ -74,7 +75,50 @@ class Interpreter:
                 raise KernNameError(f"Unknown variable '{expr.name}'", expr.line, expr.column)
             return self.variables[expr.name]
 
+        elif isinstance(expr, UnaryOpNode):
+            val = self.evaluate(expr.operand)
+            if expr.op == TokenType.MINUS:
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    raise KernTypeError(
+                        f"Unary '-' requires numeric operand, got '{type(val).__name__}'",
+                        expr.line,
+                        expr.column,
+                    )
+                return -val
+            elif expr.op == TokenType.NOT:
+                if not isinstance(val, bool):
+                    raise KernTypeError(
+                        f"Unary '!' requires 'bool' operand, got '{type(val).__name__}'",
+                        expr.line,
+                        expr.column,
+                    )
+                return not val
+            else:
+                raise KernRuntimeError(f"Unknown unary operator: {expr.op}", expr.line, expr.column)
+
         elif isinstance(expr, BinaryOpNode):
+            if expr.op == TokenType.AND:
+                left = self.evaluate(expr.left)
+                if not isinstance(left, bool):
+                    raise KernTypeError("Left operand of '&&' must be 'bool'", expr.line, expr.column)
+                if not left:
+                    return False
+                right = self.evaluate(expr.right)
+                if not isinstance(right, bool):
+                    raise KernTypeError("Right operand of '&&' must be 'bool'", expr.line, expr.column)
+                return right
+
+            elif expr.op == TokenType.OR:
+                left = self.evaluate(expr.left)
+                if not isinstance(left, bool):
+                    raise KernTypeError("Left operand of '||' must be 'bool'", expr.line, expr.column)
+                if left:
+                    return True
+                right = self.evaluate(expr.right)
+                if not isinstance(right, bool):
+                    raise KernTypeError("Right operand of '||' must be 'bool'", expr.line, expr.column)
+                return right
+
             left, right = self.evaluate(expr.left), self.evaluate(expr.right)
 
             if expr.op == TokenType.PLUS:
@@ -91,6 +135,26 @@ class Interpreter:
                 if right == 0:
                     raise KernRuntimeError("Can't divide by zero!", expr.line, expr.column)
                 return left % right
+            elif expr.op == TokenType.EQ:
+                return left == right
+            elif expr.op == TokenType.NEQ:
+                return left != right
+            elif expr.op in (TokenType.LT, TokenType.GT, TokenType.LTE, TokenType.GTE):
+                try:
+                    if expr.op == TokenType.LT:
+                        return left < right
+                    elif expr.op == TokenType.GT:
+                        return left > right
+                    elif expr.op == TokenType.LTE:
+                        return left <= right
+                    elif expr.op == TokenType.GTE:
+                        return left >= right
+                except TypeError:
+                    raise KernTypeError(
+                        f"Cannot compare '{type(left).__name__}' and '{type(right).__name__}'",
+                        expr.line,
+                        expr.column,
+                    )
             else:
                 raise KernRuntimeError(f"Unknown operator: {expr.op}", expr.line, expr.column)
 
@@ -112,19 +176,22 @@ class Interpreter:
             if expr.func_name in ("min", "max"):
                 if not args:
                     raise KernRuntimeError(f"'{expr.func_name}' expects at least 1 argument", expr.line, expr.column)
-            if len(args) == 1 and isinstance(args[0], list):
-                items = args[0]
+                if len(args) == 1 and isinstance(args[0], list):
+                    items = args[0]
+                else:
+                    items = args
+                if not items:
+                    raise KernRuntimeError(f"Cannot find {expr.func_name} of an empty array", expr.line, expr.column)
+                try:
+                    return min(items) if expr.func_name == "min" else max(items)
+                except TypeError:
+                    raise KernTypeError(f"Cannot compare incompatible types in '{expr.func_name}'", expr.line, expr.column)
             else:
-                items = args
-            if not items:
-                raise KernRuntimeError(f"Cannot find {expr.func_name} of an empty array", expr.line, expr.column)
-            try:
-                return min(items) if expr.func_name == "min" else max(items)
-            except TypeError:
-                raise KernTypeError(f"Cannot compare incompatible types in '{expr.func_name}'", expr.line, expr.column)
-        
+                raise KernRuntimeError(f"Unknown function: '{expr.func_name}'", expr.line, expr.column)
+
         else:
             raise KernRuntimeError(f"Unknown expression: {type(expr).__name__}", expr.line, expr.column)
+
 
     def _get_location(self, node: Expr) -> Any:
         if isinstance(node, VarAccessNode) or isinstance(node, IndexAccessNode):
