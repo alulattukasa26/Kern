@@ -64,6 +64,12 @@ class SliceAccessNode(Expr):
     start: Expr | None
     end: Expr | None
 
+@dataclass(frozen=True)
+class MethodCallNode(Expr):
+    target: Expr
+    method_name: str
+    args: list[Expr]
+
 
 # Узлы инструкций Stmt
 @dataclass(frozen=True)
@@ -119,3 +125,7 @@ class FnDeclStmt(Stmt):
 @dataclass(frozen=True)
 class ReturnStmt(Stmt):
     value: Expr | None = None
+
+@dataclass(frozen=True)
+class ExprStmt(Stmt):
+    expr: Expr

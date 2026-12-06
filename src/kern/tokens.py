@@ -34,6 +34,7 @@ class TokenType(Enum):
     INT = auto()
     FLOAT = auto()
     STRING = auto()
+    BOOL = auto()
 
     # Операторы:
     # Однисимвольные
@@ -45,6 +46,7 @@ class TokenType(Enum):
     MOD = auto()
     LT = auto()
     GT = auto()
+    DOT = auto()
     # Двухсимвольные
     EQ = auto()
     NEQ = auto()
@@ -128,7 +130,8 @@ ONE_CHAR_TOKENS: dict[str, TokenType] = {
     "{": TokenType.LBRACE,
     "}": TokenType.RBRACE,
     ":": TokenType.COLON,
-    ",": TokenType.COMMA
+    ",": TokenType.COMMA,
+    ".": TokenType.DOT
 }
 
 TWO_CHAR_TOKENS: dict[str, TokenType] = {

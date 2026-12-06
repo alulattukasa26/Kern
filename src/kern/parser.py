@@ -28,7 +28,9 @@ from .ast_nodes import (
     Param, 
     FnDeclStmt, 
     ReturnStmt,
-    SliceAccessNode
+    SliceAccessNode,
+    MethodCallNode,
+    ExprStmt
 )
 
 class Parser:
@@ -168,39 +170,71 @@ class Parser:
             right = self._parse_and()
             left = BinaryOpNode(left, op_token.type, right, line=op_token.line, column=op_token.column)
         return left
-    
+
+    def _parse_call_args(self, func_name: str) -> list[Expr]:
+        self._expect(TokenType.LPAREN, f"Expected '(' after '{func_name}'")
+        args: list[Expr] = []
+        if self._current().type != TokenType.RPAREN:
+            while True:
+                args.append(self._parse_or())
+                if self._current().type == TokenType.COMMA:
+                    self._advance()
+                    continue
+                else:
+                    break
+        self._expect(TokenType.RPAREN, f"Expected ')' after '{func_name}' arguments")
+        return args
+
     def _parse_primary(self) -> Expr:
         token = self._current()
-        if token.type in (TokenType.INT, TokenType.FLOAT, TokenType.STRING):
-            self._advance()
-            return LiteralNode(token.value, line=token.line, column=token.column)
+        node: Expr
 
-        elif token.type == TokenType.TRUE:
+        if token.type in (TokenType.INT, TokenType.FLOAT, TokenType.STRING, TokenType.BOOL):
             self._advance()
-            return LiteralNode(True, line=token.line, column=token.column)
+            node = LiteralNode(token.value, line=token.line, column=token.column)
 
-        elif token.type == TokenType.FALSE:
+        elif token.type == TokenType.LPAREN:
             self._advance()
-            return LiteralNode(False, line=token.line, column=token.column)
+            node = self._parse_or()
+            self._expect(TokenType.RPAREN, "Expected ')' after expression")
+
+        elif token.type == TokenType.LBRACKET:
+            self._advance()
+            elements: list[Expr] = []
+            if self._current().type != TokenType.RBRACKET:
+                while True:
+                    elements.append(self._parse_or())
+                    if self._current().type == TokenType.COMMA:
+                        self._advance()
+                        continue
+                    else:
+                        break
+            self._expect(TokenType.RBRACKET, "Expected ']' after array elements")
+            node = ArrayLiteralNode(elements, line=token.line, column=token.column)
+
+        elif token.type in (TokenType.TYPE_INT, TokenType.TYPE_FLOAT, TokenType.TYPE_STR):
+            self._advance()
+            args = self._parse_call_args(token.value)
+            node = CallExprNode(token.value, args, line=token.line, column=token.column)
+
+        elif token.type in (TokenType.MIN, TokenType.MAX, TokenType.LEN):
+            self._advance()
+            args = self._parse_call_args(token.value)
+            node = CallExprNode(token.value, args, line=token.line, column=token.column)
 
         elif token.type == TokenType.IDENT:
             self._advance()
             if self._current().type == TokenType.LPAREN:
-                self._advance()
-                args: list[Expr] = []
-                if self._current().type != TokenType.RPAREN:
-                    while True:
-                        args.append(self._parse_or())
-                        if self._current().type == TokenType.COMMA:
-                            self._advance()
-                            continue
-                        else:
-                            break
-                self._expect(TokenType.RPAREN, f"Expected ')' after '{token.value}' arguments")
-                return CallExprNode(token.value, args, line=token.line, column=token.column)
+                args = self._parse_call_args(token.value)
+                node = CallExprNode(token.value, args, line=token.line, column=token.column)
+            else:
+                node = VarAccessNode(token.value, line=token.line, column=token.column)
 
-            node: Expr = VarAccessNode(token.value, line=token.line, column=token.column)
-            while self._current().type == TokenType.LBRACKET:
+        else:
+            raise KernSyntaxError(f"Unexpected token: {token.value}", token.line, token.column)
+
+        while self._current().type in (TokenType.LBRACKET, TokenType.DOT):
+            if self._current().type == TokenType.LBRACKET:
                 self._advance()
                 if self._current().type == TokenType.COLON:
                     self._advance()
@@ -218,46 +252,13 @@ class Parser:
                         self._expect(TokenType.RBRACKET, "Expected ']' after array index")
                         node = IndexAccessNode(node, first_expr, line=token.line, column=token.column)
 
-            return node
+            elif self._current().type == TokenType.DOT:
+                dot_tok = self._advance()
+                method_tok = self._expect(TokenType.IDENT, "Expected method name after '.'")
+                args = self._parse_call_args(method_tok.value)
+                node = MethodCallNode(node, method_tok.value, args, line=dot_tok.line, column=dot_tok.column)
 
-
-        elif token.type == TokenType.LPAREN:
-            self._advance()
-            expr = self._parse_or()
-            self._expect(TokenType.RPAREN, "Expected ')' after expression")
-            return expr
-
-        elif token.type == TokenType.LBRACKET:
-            self._advance()
-            elements: list[Expr] = []
-            if self._current().type != TokenType.RBRACKET:
-                while True:
-                    elements.append(self._parse_or())
-                    if self._current().type == TokenType.COMMA:
-                        self._advance()
-                        continue
-                    else:
-                        break
-            self._expect(TokenType.RBRACKET, "Expected ']' at the end of array literal")
-            return ArrayLiteralNode(elements, line=token.line, column=token.column)
-
-        elif token.type in (TokenType.MIN, TokenType.MAX, TokenType.LEN):
-            op_token = self._advance()
-            self._expect(TokenType.LPAREN, f"Expected '(' after '{op_token.value}'")
-            args: list[Expr] = []
-            if self._current().type != TokenType.RPAREN:
-                while True:
-                    args.append(self._parse_or())
-                    if self._current().type == TokenType.COMMA:
-                        self._advance()
-                        continue
-                    else:
-                        break
-            self._expect(TokenType.RPAREN, f"Expected ')' after '{op_token.value}' arguments")
-            return CallExprNode(op_token.value, args, line=op_token.line, column=op_token.column)
-
-        else:
-            raise KernSyntaxError(f"Unexpected token: '{token.value}'", token.line, token.column)
+        return node
 
     def _parse_statement(self) -> Stmt:
         token = self._current()
@@ -287,6 +288,8 @@ class Parser:
 
         elif token.type == TokenType.IDENT:
             target = self._parse_primary()
+            if isinstance(target, (CallExprNode, MethodCallNode)):
+                return ExprStmt(target, line=token.line, column=token.column)
             if not isinstance(target, (VarAccessNode, IndexAccessNode)):
                 raise KernSyntaxError("Invalid assignment target", token.line, token.column)
 

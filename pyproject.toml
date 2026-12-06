@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kern-lang"
-version = "0.4.0"
+version = "0.5.0"
 description = "A minimalistic, strict, and expressive programming language designed for algorithms and data structures."
 readme = "README.md"
 license = { file = "LICENSE" }

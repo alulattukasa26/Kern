@@ -19,7 +19,9 @@ from .ast_nodes import (
     IfStmt,
     FnDeclStmt,
     ReturnStmt,
-    SliceAccessNode
+    SliceAccessNode,
+    MethodCallNode,
+    ExprStmt
 )
 from .errors import (
     KernRuntimeError,
@@ -29,6 +31,7 @@ from .errors import (
 )
 from .environment import Environment
 from .tokens import TokenType
+from .builtins import BUILTINS
 
 class ReturnSignal(Exception):
     def __init__(self, value: Any) -> None:
@@ -77,7 +80,6 @@ class Interpreter:
             elif stmt.else_block is not None:
                 self._execute_block(stmt.else_block, Environment(self.env))
 
-
         elif isinstance(stmt, WhileStmt):
             while True:
                 cond = self.evaluate(stmt.condition)
@@ -90,7 +92,6 @@ class Interpreter:
                 if not cond:
                     break
                 self._execute_block(stmt.body, Environment(self.env))
-
 
         elif isinstance(stmt, ForStmt):
             previous = self.env
@@ -109,13 +110,16 @@ class Interpreter:
                 self.env = previous
 
         elif isinstance(stmt, FnDeclStmt):
-            if stmt.name in self.functions or stmt.name in ("min", "max", "len"):
+            if stmt.name in self.functions or stmt.name in BUILTINS:
                 raise KernNameError(f"Function '{stmt.name}' is already defined", stmt.line, stmt.column)
             self.functions[stmt.name] = stmt
 
         elif isinstance(stmt, ReturnStmt):
             val = self.evaluate(stmt.value) if stmt.value is not None else None
             raise ReturnSignal(val)
+
+        elif isinstance(stmt, ExprStmt):
+            self.evaluate(stmt.expr)
 
         else:
             raise KernRuntimeError(f"Unknown statement: {type(stmt).__name__}", stmt.line, stmt.column)
@@ -234,19 +238,9 @@ class Interpreter:
 
         elif isinstance(expr, CallExprNode):
             args = [self.evaluate(arg) for arg in expr.args]
-            if expr.func_name in ("min", "max"):
-                if not args:
-                    raise KernRuntimeError(f"'{expr.func_name}' expects at least 1 argument", expr.line, expr.column)
-                if len(args) == 1 and isinstance(args[0], list):
-                    items = args[0]
-                else:
-                    items = args
-                if not items:
-                    raise KernRuntimeError(f"Cannot find {expr.func_name} of an empty array", expr.line, expr.column)
-                try:
-                    return min(items) if expr.func_name == "min" else max(items)
-                except TypeError:
-                    raise KernTypeError(f"Cannot compare incompatible types in '{expr.func_name}'", expr.line, expr.column)
+
+            if expr.func_name in BUILTINS:
+                return BUILTINS[expr.func_name](args, expr.line, expr.column)
 
             elif expr.func_name in self.functions:
                 fn_stmt = self.functions[expr.func_name]
@@ -303,6 +297,32 @@ class Interpreter:
                 raise KernTypeError(f"Slice end must be 'int', got '{type(end).__name__}'", expr.line, expr.column)
 
             return target[start:end]
+
+
+        elif isinstance(expr, MethodCallNode):
+            target = self.evaluate(expr.target)
+            args = [self.evaluate(arg) for arg in expr.args]
+
+            if expr.method_name == "isdigit":
+                if not isinstance(target, str):
+                    raise KernTypeError(
+                        f"Method 'isdigit' is only supported on 'str', got '{type(target).__name__}'",
+                        expr.line,
+                        expr.column,
+                    )
+                if args:
+                    raise KernRuntimeError(
+                        f"'isdigit' takes 0 arguments, got {len(args)}",
+                        expr.line,
+                        expr.column,
+                    )
+                return target.isdigit()
+
+            raise KernRuntimeError(
+                f"Unknown method '{expr.method_name}' for type '{type(target).__name__}'",
+                expr.line,
+                expr.column,
+            )
 
 
         else:

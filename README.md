@@ -3,7 +3,7 @@
 ### ENG:
 **Kern** is a minimalistic, strict, and expressive programming language designed specifically for writing algorithms, data structures, and competitive programming solutions.
 
-> 🚀 **Project Status:** Active Development (`v0.4`). The current prototype is implemented in Python as a tree-walk interpreter with lexical scoping, functions, and recursion. Next major milestone: rewriting the core in **C** for maximum execution speed.
+> 🚀 **Project Status:** Active Development (`v0.5`). The current prototype is implemented in Python as a tree-walk interpreter with lexical scoping, functions, and recursion. Next major milestone: rewriting the core in **C** for maximum execution speed.
 
 ---
 
@@ -31,7 +31,7 @@ fn fact(int n) -> int {
 output fact(5) // 120
 ```
 
-### In-Place Bubble Sort (`v0.3`):
+### In-Place Bubble Sort (`from v0.3`):
 ```text
 make array[int] arr = [64, 34, 25, 12, 22, 11, 90]
 make int n = 7
@@ -63,7 +63,7 @@ cd kern
 - [x] **v0.2:** Strict arrays (`array[type]`), indexing, variable reassignment, `swap`, `min`/`max`, comparisons, logical operators, `if/else`, and `while`/`for` loops.
 - [x] **v0.3:** Lexical scoping (`Environment`), user-defined functions (`fn`), `return`, and recursion.
 - [x] **v0.4:** Array slicing (`arr[1:4]`), built-in `len(arr)`, and compound assignments (`+=`, `-=`).
-- [ ] **v0.5:** Core algorithmic & math built-ins: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, type casting (`int()`, `float()`, `str()`), and `.isdigit()`.
+- [x] **v0.5:** Core algorithmic & math built-ins: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, type casting (`int()`, `float()`, `str()`), and `.isdigit()`.
 - [ ] **v0.6:** Data structure & sequence utilities: `set`, `ord()` / `chr()`, `sort()`, and `reverse()`.
 - [ ] **v0.7:** Native `.krn` source files, CLI runner (`kern main.krn`), and file I/O operations.
 - [ ] **v0.8:** Module system — importing functions and algorithms across multiple `.krn` files.
@@ -74,7 +74,7 @@ cd kern
 
 ## 👤 Author
 
-Built from scratch by [@alulattukasa26](https://github.com) as an open engineering project.
+Built from scratch by [@alulattukasa26](https://github.com/alulattukasa26/) as an open engineering project.
 
 ### RUS:
 
@@ -114,7 +114,7 @@ return n * fact(n - 1)
 output fact(5) // 120
 ```
 
-### Сортировка пузырьком на месте (`v0.3`):
+### Сортировка пузырьком на месте (`из v0.3`):
 ```text
 make array[int] arr = [64, 34, 25, 12, 22, 11, 90]
 make int n = 7
@@ -124,11 +124,11 @@ for [var i = 0, i < n - 1, i = i + 1] {
 for [var j = 0, j < n - i - 1, j = j + 1] {
 if [arr[j] > arr[j + 1]] {
 
-swap(arr[j], arr[j + 1])
-
+    swap(arr[j], arr[j + 1])
+}
+}
 }
 
-}
 
 output arr // [11, 12, 22, 25, 34, 64, 90]
 ```
@@ -153,7 +153,7 @@ cd kern
 
 - [x] **v0.4:** Срезы массивов (`arr[1:4]`), встроенная функция `len(arr)` и составные присваивания (`+=`, `-=`).
 
-- [ ] **v0.5:** Основные встроенные функции алгоритмов и математических вычислений: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, приведение типов (`int()`, `float()`, `str()`) и `.isdigit()`.
+- [x] **v0.5:** Основные встроенные функции алгоритмов и математических вычислений: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, приведение типов (`int()`, `float()`, `str()`) и `.isdigit()`.
 
 - [ ] **v0.6:** Утилиты для работы со структурами данных и последовательностями: `set`, `ord()` / `chr()`, `sort()` и `reverse()`.
 
@@ -169,4 +169,4 @@ cd kern
 
 ## 👤 Автор
 
-Создано с нуля [@alulattukasa26](https://github.com) как проект с открытым исходным кодом.
+Создано с нуля [@alulattukasa26](https://github.com/alulattukasa26) как проект с открытым исходным кодом.
