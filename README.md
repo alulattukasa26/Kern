@@ -5,7 +5,7 @@
 # AUTHORS:
 Created from scratch by [alulattukasa26](github.com/alulattukasa26)
 
-### TOTAL LINES: 1863
+### TOTAL LINES: ~1850
 
 > ⚠️ **Archive / Prototype Notice:**  
 > This repository contains the **initial Python prototype** of the **Kern** programming language (`v0.1` – `v0.9`).  
@@ -182,7 +182,7 @@ Distributed under the terms specified in the `LICENCE` file.
 
 ### АВТОРСТВО ПРИНАДЛЕЖИТ [alulattukasa26](github.com/alulattukasa26)
 
-### ВСЕГО СТРОК 1863
+### ВСЕГО СТРОК ~1850
 
 # Kern (прототип на Python `v0.1` — `v0.9`)
 
