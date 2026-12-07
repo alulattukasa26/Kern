@@ -1,2 +1,4 @@
 __pycache__/
 kern_lang.egg-info/
+.venv/
+.env/

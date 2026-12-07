@@ -1,3 +1,4 @@
+# MAIN KERN-ERROR CLASS
 class KernError(Exception):
     def __init__(self, message: str, line: int | None = None, column: int | None = None):
         self.line = line
@@ -9,6 +10,7 @@ class KernError(Exception):
             return f"[Line: {self.line}, Col: {self.column}]: {self.message}"
         return self.message
 
+# SUBCLASSES
 class KernSyntaxError(KernError):
     pass
 class KernTypeError(KernError):

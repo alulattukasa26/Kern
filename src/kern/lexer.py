@@ -1,3 +1,4 @@
+### IMPORTS ###
 from .tokens import (
     TokenType, 
     Token, 
@@ -6,6 +7,8 @@ from .tokens import (
     KEYWORDS
 )
 from .errors import KernSyntaxError
+
+# SOME FUNCTIONS ARE NOT EXPLAINED #
 
 class Lexer:
     def __init__(self, source: str):

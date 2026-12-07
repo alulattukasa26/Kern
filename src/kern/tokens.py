@@ -1,9 +1,13 @@
+### IMPORTS ###
 from enum import Enum, auto
 from dataclasses import dataclass
 from typing import Any
 
+# SOME FUNCTIONS ARE NOT EXPLAINED #
+
+### TokenType Enum class/
 class TokenType(Enum):
-    # Ключевые слова:
+    # KEYWORDS:
     VAR = auto()
     MAKE = auto()
     SWAP = auto()
@@ -22,9 +26,11 @@ class TokenType(Enum):
     LEN = auto()
     FROM = auto()
     TAKE = auto()
+    CONST = auto()
+    ALGO = auto()
+    CHECK = auto()
 
-
-    # Типы данных:
+    # DATA TYPES:
     TYPE_INT = auto()
     TYPE_FLOAT = auto()
     TYPE_STR = auto()
@@ -32,15 +38,15 @@ class TokenType(Enum):
     TYPE_LIST = auto()
     TYPE_ARRAY = auto()
 
-    # Литералы и имена:
+    # LITERALS AND NAMES (FOR VARS):
     IDENT = auto()
     INT = auto()
     FLOAT = auto()
     STRING = auto()
     BOOL = auto()
 
-    # Операторы:
-    # Однисимвольные
+    # OPs:
+    # SINGLE-CHAR
     ASSIGN = auto()
     PLUS = auto()
     MINUS = auto()
@@ -50,7 +56,7 @@ class TokenType(Enum):
     LT = auto()
     GT = auto()
     DOT = auto()
-    # Двухсимвольные
+    # TWO-CHAR
     EQ = auto()
     NEQ = auto()
     LTE = auto()
@@ -60,12 +66,12 @@ class TokenType(Enum):
     PLUS_ASSIGN = auto()
     MINUS_ASSIGN = auto()
 
-    # Логические
+    # LOGICS
     AND = auto()
     OR = auto()
     NOT = auto()
 
-    # Разделители и спецтокены:
+    # SEPARATORS AND SPECIAL TOKENS:
     LPAREN = auto()
     RPAREN = auto()
     LBRACKET = auto()
@@ -85,7 +91,7 @@ class Token:
     column: int
 
 KEYWORDS: dict[str, TokenType] = {
-    # Ключевые слова:
+    # MAIN KEYWORDS:
     "var": TokenType.VAR,
     "make": TokenType.MAKE,
     "swap": TokenType.SWAP,
@@ -103,9 +109,11 @@ KEYWORDS: dict[str, TokenType] = {
     "len": TokenType.LEN,
     "from": TokenType.FROM,
     "take": TokenType.TAKE,
+    "const": TokenType.CONST,
+    "algo": TokenType.ALGO,
+    "check": TokenType.CHECK,
 
-
-    # Типы данных:
+    # DATA TYPES:
     "int": TokenType.TYPE_INT,
     "float": TokenType.TYPE_FLOAT,
     "str": TokenType.TYPE_STR,
@@ -115,7 +123,7 @@ KEYWORDS: dict[str, TokenType] = {
 }
 
 ONE_CHAR_TOKENS: dict[str, TokenType] = {
-    # Операторы:
+    # OPERATORS:
     "=": TokenType.ASSIGN,
     "+": TokenType.PLUS,
     "-": TokenType.MINUS,
@@ -125,10 +133,10 @@ ONE_CHAR_TOKENS: dict[str, TokenType] = {
     "<": TokenType.LT,
     ">": TokenType.GT,
 
-    # Логические операторы:
+    # LOGICS OPERATORS:
     "!": TokenType.NOT,
     
-    # Разделители:
+    # SEPARATORS:
     "(": TokenType.LPAREN,
     ")": TokenType.RPAREN,
     "[": TokenType.LBRACKET,
@@ -141,15 +149,21 @@ ONE_CHAR_TOKENS: dict[str, TokenType] = {
 }
 
 TWO_CHAR_TOKENS: dict[str, TokenType] = {
+    # LOGICS:
     "&&": TokenType.AND,
     "||": TokenType.OR,
-    "==": TokenType.EQ,
+    # CHECKS:
+    "==": TokenType.EQ, # Equal (comparisons)
     "!=": TokenType.NEQ,
     "<=": TokenType.LTE,
     ">=": TokenType.GTE,
+
+    # FAST OPERATORS:
     "+=": TokenType.PLUS_ASSIGN,
     "-=": TokenType.MINUS_ASSIGN,
     "--": TokenType.DEC,
     "++": TokenType.INC,
+
+    # OUTPUT TYPE
     "->": TokenType.ARROW
 }

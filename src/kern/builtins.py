@@ -1,6 +1,8 @@
+### IMPORTS ###
 from typing import Any
 from .errors import KernRuntimeError, KernTypeError
 
+# SOME FUNCTIONS ARE NOT EXPLAINED #
 
 def _ensure_exact_args(name: str, args: list[Any], expected: int, line: int, column: int) -> None:
     if len(args) != expected:
@@ -10,18 +12,18 @@ def _ensure_exact_args(name: str, args: list[Any], expected: int, line: int, col
             column,
         )
 
-
+# Checks - is number?
 def _is_number(val: Any) -> bool:
     return isinstance(val, (int, float)) and not isinstance(val, bool)
 
-
+# Function len() (len(arr)) or (len("Hello"))
 def builtin_len(args: list[Any], line: int, column: int) -> int:
     _ensure_exact_args("len", args, 1, line, column)
     if not isinstance(args[0], (list, str)):
         raise KernTypeError(f"'len' expects array or str, got '{type(args[0]).__name__}'", line, column)
     return len(args[0])
 
-
+# Function min() (min(arr))
 def builtin_min(args: list[Any], line: int, column: int) -> Any:
     if not args:
         raise KernRuntimeError("'min' expects at least 1 argument", line, column)
@@ -33,7 +35,7 @@ def builtin_min(args: list[Any], line: int, column: int) -> Any:
     except TypeError:
         raise KernTypeError("Cannot compare incompatible types in 'min'", line, column)
 
-
+# Function max() (max(arr))
 def builtin_max(args: list[Any], line: int, column: int) -> Any:
     if not args:
         raise KernRuntimeError("'max' expects at least 1 argument", line, column)
@@ -45,7 +47,7 @@ def builtin_max(args: list[Any], line: int, column: int) -> Any:
     except TypeError:
         raise KernTypeError("Cannot compare incompatible types in 'max'", line, column)
 
-
+# Function sum() (sum(a, b))
 def builtin_sum(args: list[Any], line: int, column: int) -> int | float:
     _ensure_exact_args("sum", args, 1, line, column)
     if not isinstance(args[0], list):
@@ -57,7 +59,7 @@ def builtin_sum(args: list[Any], line: int, column: int) -> int | float:
         total += item
     return total
 
-
+# Function pow() (pow(5, 2)) - 25
 def builtin_pow(args: list[Any], line: int, column: int) -> int | float:
     if len(args) not in (2, 3):
         raise KernRuntimeError(f"'pow' expects 2 or 3 arguments, got {len(args)}", line, column)
@@ -72,7 +74,7 @@ def builtin_pow(args: list[Any], line: int, column: int) -> int | float:
         return pow(args[0], args[1], args[2])
     return pow(args[0], args[1])
 
-
+# Function bin() (bin(5)) - 0b101
 def builtin_bin(args: list[Any], line: int, column: int) -> str:
     _ensure_exact_args("bin", args, 1, line, column)
     val = args[0]
@@ -82,14 +84,14 @@ def builtin_bin(args: list[Any], line: int, column: int) -> str:
         return "-" + bin(val)[3:]
     return bin(val)[2:]
 
-
+# Function enumerate()
 def builtin_enumerate(args: list[Any], line: int, column: int) -> list[list[Any]]:
     _ensure_exact_args("enumerate", args, 1, line, column)
     if not isinstance(args[0], (list, str)):
         raise KernTypeError(f"'enumerate' expects array or str, got '{type(args[0]).__name__}'", line, column)
     return [[idx, item] for idx, item in enumerate(args[0])]
 
-
+# Function zip()
 def builtin_zip(args: list[Any], line: int, column: int) -> list[list[Any]]:
     if len(args) < 2:
         raise KernRuntimeError(f"'zip' expects at least 2 arguments, got {len(args)}", line, column)
@@ -98,7 +100,7 @@ def builtin_zip(args: list[Any], line: int, column: int) -> list[list[Any]]:
             raise KernTypeError(f"'zip' argument {idx + 1} must be array or str, got '{type(seq).__name__}'", line, column)
     return [list(pair) for pair in zip(*args)]
 
-
+# Function int() (int("32")) | (int(5.0))
 def builtin_int(args: list[Any], line: int, column: int) -> int:
     _ensure_exact_args("int", args, 1, line, column)
     val = args[0]
@@ -113,7 +115,7 @@ def builtin_int(args: list[Any], line: int, column: int) -> int:
             raise KernRuntimeError(f"Cannot convert string '{val}' to 'int'", line, column)
     raise KernTypeError(f"Cannot convert '{type(val).__name__}' to 'int'", line, column)
 
-
+# Function float() (float(5)) - 5.0
 def builtin_float(args: list[Any], line: int, column: int) -> float:
     _ensure_exact_args("float", args, 1, line, column)
     val = args[0]
@@ -128,7 +130,7 @@ def builtin_float(args: list[Any], line: int, column: int) -> float:
             raise KernRuntimeError(f"Cannot convert string '{val}' to 'float'", line, column)
     raise KernTypeError(f"Cannot convert '{type(val).__name__}' to 'float'", line, column)
 
-
+# Function str() (str(55)) - "55"
 def builtin_str(args: list[Any], line: int, column: int) -> str:
     _ensure_exact_args("str", args, 1, line, column)
     val = args[0]
@@ -136,6 +138,7 @@ def builtin_str(args: list[Any], line: int, column: int) -> str:
         return "true" if val else "false"
     return str(val)
 
+# Function set()
 def builtin_set(args: list[Any], line: int, column: int) -> list[Any]:
     if not args:
         return []
@@ -149,12 +152,14 @@ def builtin_set(args: list[Any], line: int, column: int) -> list[Any]:
             seen.append(item)
     return seen
 
+# Function ord() (ord(f)) - 102
 def builtin_ord(args: list[Any], line: int, column: int) -> int:
     _ensure_exact_args("ord", args, 1, line, column)
     if not isinstance(args[0], str) or len(args[0]) != 1:
         raise KernTypeError("'ord' expects a single character string (length 1)", line, column)
     return ord(args[0])
 
+# Function chr() (chr(72)) - F (uppercase letter)
 def builtin_chr(args: list[Any], line: int, column: int) -> str:
     _ensure_exact_args("chr", args, 1, line, column)
     if isinstance(args[0], bool) or not isinstance(args[0], int):
@@ -164,6 +169,7 @@ def builtin_chr(args: list[Any], line: int, column: int) -> str:
     except ValueError:
         raise KernRuntimeError(f"Invalid character code {args[0]} in 'chr'", line, column)
 
+# Function sort() (sort(arr))
 def builtin_sort(args: list[Any], line: int, column: int) -> list[Any]:
     _ensure_exact_args("sort", args, 1, line, column)
     if not isinstance(args[0], list):
@@ -173,12 +179,15 @@ def builtin_sort(args: list[Any], line: int, column: int) -> list[Any]:
     except TypeError:
         raise KernTypeError("Cannot sort array with incompatible element types", line, column)
 
+# Function reverse()
 def builtin_reverse(args: list[Any], line: int, column: int) -> list[Any] | str:
     _ensure_exact_args("reverse", args, 1, line, column)
     if not isinstance(args[0], (list, str)):
         raise KernTypeError(f"'reverse' expects array or str, got '{type(args[0]).__name__}'", line, column)
     return args[0][::-1]
 
+## I/O OPERATIONS /##
+# Function read_file()
 def builtin_read_file(args: list[Any], line: int, column: int) -> str:
     _ensure_exact_args("read_file", args, 1, line, column)
     path = args[0]
@@ -190,6 +199,7 @@ def builtin_read_file(args: list[Any], line: int, column: int) -> str:
     except OSError as e:
         raise KernRuntimeError(f"Failed to read file '{path}': {e.strerror or e}", line, column)
 
+# Function write_file()
 def builtin_write_file(args: list[Any], line: int, column: int) -> bool:
     _ensure_exact_args("write_file", args, 2, line, column)
     path, content = args[0], args[1]
@@ -204,6 +214,7 @@ def builtin_write_file(args: list[Any], line: int, column: int) -> bool:
     except OSError as e:
         raise KernRuntimeError(f"Failed to write file '{path}': {e.strerror or e}", line, column)
 
+# Function write_file()
 def builtin_append_file(args: list[Any], line: int, column: int) -> bool:
     _ensure_exact_args("append_file", args, 2, line, column)
     path, content = args[0], args[1]
@@ -219,6 +230,7 @@ def builtin_append_file(args: list[Any], line: int, column: int) -> bool:
         raise KernRuntimeError(f"Failed to append to file '{path}': {e.strerror or e}", line, column)
 
 
+# Main builtins dictionary
 BUILTINS: dict[str, Any] = {
     "len": builtin_len,
     "min": builtin_min,

@@ -1,2 +1,0 @@
-Hello from Kern v0.7!
-Line 2: File I/O works!

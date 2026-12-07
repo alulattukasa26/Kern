@@ -31,8 +31,12 @@ from .ast_nodes import (
     SliceAccessNode,
     MethodCallNode,
     ExprStmt,
-    ImportStmt
+    ImportStmt,
+    CheckStmt,
+    AlgoStmt
 )
+
+# SOME FUNCTIONS ARE NOT EXPLAINED DUE TO THE LARGE FILE AND TIME WASTE #
 
 class Parser:
     def __init__(self, tokens: list[Token]):
@@ -265,18 +269,26 @@ class Parser:
         token = self._current()
         if token.type == TokenType.VAR:
             var_token = self._advance()
+            is_const = False
+            if self._current().type == TokenType.CONST:
+                self._advance()
+                is_const = True
             name_token = self._expect(TokenType.IDENT, "Expected variable name after 'var'")
             self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
             value = self._parse_or()
-            return VarDeclStmt(name_token.value, value, type_spec=None, line=var_token.line, column=var_token.column)
+            return VarDeclStmt(name_token.value, value, type_spec=None, is_const=is_const, line=var_token.line, column=var_token.column)
 
         elif token.type == TokenType.MAKE:
             make_token = self._advance()
+            is_const = False
+            if self._current().type == TokenType.CONST:
+                self._advance()
+                is_const = True
             spec = self._parse_type_spec()
             name_token = self._expect(TokenType.IDENT, "Expected variable name after type")
             self._expect(TokenType.ASSIGN, "Expected '=' after variable name")
             value = self._parse_or()
-            return VarDeclStmt(name_token.value, value, type_spec=spec, line=make_token.line, column=make_token.column)
+            return VarDeclStmt(name_token.value, value, type_spec=spec, is_const=is_const, line=make_token.line, column=make_token.column)
 
         elif token.type == TokenType.SWAP:
             swap_token = self._advance()
@@ -424,7 +436,6 @@ class Parser:
         elif token.type == TokenType.FROM:
             from_tok = self._advance()
 
-            # Поддерживаем и строку ("scripts.krn"), и путь без кавычек (scripts.krn)
             if self._current().type == TokenType.STRING:
                 module_path = self._advance().value
             else:
@@ -453,6 +464,17 @@ class Parser:
                 break
 
             return ImportStmt(module_path, names, line=from_tok.line, column=from_tok.column)
+
+        elif token.type == TokenType.CHECK:
+            chk_tok = self._advance()
+            cond = self._parse_or()
+            return CheckStmt(cond, line=chk_tok.line, column=chk_tok.column)
+
+        elif token.type == TokenType.ALGO:
+            algo_tok = self._advance()
+            name_tok = self._expect(TokenType.STRING, "Expected benchmark name string after 'algo'")
+            body = self._parse_block()
+            return AlgoStmt(name_tok.value, body, line=algo_tok.line, column=algo_tok.column)
 
         else:
             raise KernSyntaxError(f"Unexpected statement: '{token.value}'", token.line, token.column)

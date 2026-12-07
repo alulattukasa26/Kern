@@ -1,193 +1,387 @@
-# ⚙️ Kern Programming Language
+# Kern (Python Prototype `v0.1` — `v0.9`)
 
-### ENG:
-**Kern** is a minimalistic, strict, and expressive programming language designed specifically for writing algorithms, data structures, and competitive programming solutions.
+## ENG
 
-> 🚀 **Project Status:** Active Development (`v0.8`). The current prototype is implemented in Python as a tree-walk interpreter with lexical scoping, functions, and recursion. Next major milestone: rewriting the core in **C** for maximum execution speed.
+# AUTHORS:
+Created from scratch by [alulattukasa26](github.com/alulattukasa26)
+
+### TOTAL LINES: 1863
+
+> ⚠️ **Archive / Prototype Notice:**  
+> This repository contains the **initial Python prototype** of the **Kern** programming language (`v0.1` – `v0.9`).  
+> It is feature-complete for prototyping and still fully usable, but active development has moved to the native **C core (`v1.0+`)** in the main repository: **[alulattukasa26/Kern](https://github.com/alulattukasa26/Kern)**.
+
+> MANDATORY WARNING: THE CURRENT PYTHON PROTOTYPE IS NO LONGER SUPPORTED, THERE MAY BE ERRORS AND BUGS, PLEASE UNDERSTAND
+
+**Kern** is a minimalistic, strictly typed, and expressive programming language designed as a fast algorithmic sandbox for competitive programming, data structures, and quick hypothesis testing.
 
 ---
 
-## ✨ Key Features
+## ✨ Key Features (`v0.1` – `v0.9`)
 
-* **Hybrid Typing (`var` & `make`):** Use fast type inference with `var` for local loop counters, or enforce strict type safety with `make` (`make int x = 10`, `make array[int] arr = ...`).
-* **Built-in Algorithmic Primitives:** Native in-place `swap(a, b)` operation (works with both variables and array elements like `swap(arr[i], arr[j])`), alongside fast built-in `min()` and `max()`.
-* **Functions & Recursion:** First-class support for typed and untyped functions (`fn`), `return`, lexical environments (`Environment`), and recursion.
-* **Clean C-Style Syntax:** Expressive constructs without unnecessary visual clutter (`for [var i = 0, i < n, i = i + 1]`, `if [x > 0]`).
-* **Clear Error Reporting:** Dedicated exception hierarchy (`KernSyntaxError`, `KernTypeError`, `KernNameError`, `KernRuntimeError`) with exact line and column tracking.
+* **Hybrid Typing (`make` & `var`) + Constants (`const`)**: Explicit static type enforcement (`make int x = 10`) alongside type-inferred variables (`var x = 10`) and immutable constants (`make const int MAX_N = 100`).
+* **Built-in Algorithm Benchmarking (`algo` & `check`)**: Native blocks for measuring execution time (`ms`), operation complexity (`Ops`), and inline contract assertions (`check`).
+* **Custom Module System (`from ... take ...`)**: Clean, expressive imports between `.krn` files (`from scripts.krn take factorial, quick_sort` or `take *`).
+* **First-Class Arrays & Slices**: Typed arrays (`array[int]`), negative indexing (`arr[-1]`), Python-style slicing (`arr[1:4]`), in-place methods (`.sort()`, `.reverse()`), and `swap(a, b)`.
+* **Competitive Programming Standard Library**: Built-in `min`, `max`, `len`, `set`, `sort`, `reverse`, `ord`, `chr`, `read_file`, `write_file`, and `append_file`.
+* **System-Wide CLI**: Run `.krn` scripts from any directory via `kern script.krn`.
 
 ---
 
-## 🚀 Code Examples
+## 🛠 Installation & Running Locally
 
-### Recursive Factorial (`from v0.3`):
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/alulattukasa26/Kern-Prototype
+   cd Kern-Prototype
+   ```
+
+2. **Install the CLI in editable mode:**
+   ```bash
+   pip install -e .
+   ```
+
+3. **Run any `.krn` file from anywhere on your system:**
+   ```bash
+   kern test.krn
+   ```
+   *(Or run directly without installation from the project root: `py main.py test.krn`)*
+
+---
+
+## 📖 Language Tour & Examples
+
+### 1. Variables, Types & Constants
 ```text
-fn fact(int n) -> int {
+make int a = 42
+var b = 10                  // Type inferred as int
+make const int LIMIT = 1000 // Immutable constant
+var const PI = 3.14159
+
+swap(a, b)                  // Built-in value swap
+a += 5
+```
+
+### 2. Functions & Recursion
+```text
+fn factorial(int n) -> int {
     if [n <= 1] {
         return 1
     }
-    return n * fact(n - 1)
+    return n * factorial(n - 1)
 }
-
-output fact(5) // 120
 ```
 
-### In-Place Bubble Sort (`from v0.3`):
+### 3. Module System (`from ... take ...`)
+**`math_utils.krn`:**
 ```text
-make array[int] arr = [64, 34, 25, 12, 22, 11, 90]
-make int n = 7
-
-for [var i = 0, i < n - 1, i = i + 1] {
-    for [var j = 0, j < n - i - 1, j = j + 1] {
-        if [arr[j] > arr[j + 1]] {
-            swap(arr[j], arr[j + 1])
-        }
+fn gcd(int a, int b) -> int {
+    while [b != 0] {
+        var temp = b
+        b = a % b
+        a = temp
     }
+    return a
 }
+```
 
-output arr // [11, 12, 22, 25, 34, 64, 90]
+**`main.krn`:**
+```text
+from math_utils.krn take gcd
+// Or import everything: from math_utils.krn take *
+
+output gcd(48, 18) // 6
+```
+
+### 4. Algorithm Benchmarking & Assertions (`algo` & `check`)
+```text
+from scripts.krn take factorial
+
+algo "Factorial 10 Benchmark" {
+    make int res = factorial(10)
+    check res == 3628800
+    output res
+}
+// Output:
+// 3628800
+// [algo: Factorial 10 Benchmark] Time: 0.211 ms | Ops: 10 | Checks: 1 passed
+```
+
+### 5. Arrays, Slices & Built-in Utilities
+```text
+make array[int] nums = [5, 2, 5, 1, 9, 2]
+
+output set(nums)            // [5, 2, 1, 9]
+output sort(nums)           // [1, 2, 2, 5, 5, 9]
+output reverse(nums)        // [2, 9, 1, 5, 2, 5]
+output nums[1:4]            // [2, 5, 1]
+
+nums.sort()                 // In-place sort
+output nums[-1]             // 9
+
+output ord("A")             // 65
+output chr(66)              // B
+```
+
+### 6. Formatted Output & File I/O
+```text
+output("Loading", end="... ", flush=true)
+output("Done!\n")
+
+write_file("result.txt", "Answer: 42\n")
+append_file("result.txt", "Status: OK")
+make str content = read_file("result.txt")
+output content
 ```
 
 ---
 
-Example of a separate file, test.krn (Use `py main.py test.krn` in the console.):
-```text
-write_file("output.txt", "Hello from Kern v0.7!\n")
-append_file("output.txt", "Line 2: File I/O works!")
+## 🧰 Built-in Functions Reference
 
-make str data = read_file("output.txt")
-output data
-```
+| Function / Keyword | Description | Example |
+| :--- | :--- | :--- |
+| `output(...)` | Prints values with optional `end` and `flush` | `output("Hi", end=" ", flush=true)` |
+| `input(...)` | Reads a line from standard input | `var name = input("Name: ")` |
+| `int()`, `float()`, `str()` | Explicit type casting | `var n = int("123")` |
+| `len(x)` | Returns length of an array or string | `len([1, 2, 3])` |
+| `min(...)`, `max(...)` | Minimum / maximum of arguments or array | `max(10, 25, 7)` |
+| `set(arr)` | Removes duplicates while preserving order | `set([1, 2, 2, 3])` |
+| `sort(arr)` / `.sort()` | Returns sorted copy / sorts array in-place | `arr.sort()` |
+| `reverse(arr)` / `.reverse()` | Returns reversed copy / reverses in-place | `reverse("kern")` |
+| `ord(ch)` / `chr(code)` | ASCII/Unicode code conversion | `ord("A")`, `chr(65)` |
+| `swap(a, b)` | Swaps values of two variables or array elements | `swap(arr[0], arr[1])` |
+| `read_file(path)` | Reads entire UTF-8 text file into a `str` | `read_file("in.txt")` |
+| `write_file(path, text)` | Writes text to a file (overwrites) | `write_file("out.txt", "42")` |
+| `append_file(path, text)` | Appends text to the end of a file | `append_file("log.txt", "ok\n")` |
 
+---
 
-## 🛠 Running Locally
+## ⚠️ Known Prototype Limitations (Python Core)
 
-1. Clone the repository:
-```bash
-git clone https://github.com/Kern
-cd kern
-```
+* **Division & Array Indexing:** Because this prototype is implemented in Python, the `/` operator always returns a `float` (e.g., `10 / 2 -> 5.0`), which cannot be used directly as an array index (`arr[mid]`). As a workaround in the prototype, cast the index explicitly using `int()` (e.g., `arr[int(mid)]`). In **Kern v1.0 (C Core)**, integer division `int / int` natively yields an `int`.
+
+---
 
 ## 🗺 Roadmap
 
-- [x] **v0.1:** Lexer, AST, recursive descent parser, basic interpreter, and arithmetic operations.
-- [x] **v0.2:** Strict arrays (`array[type]`), indexing, variable reassignment, `swap`, `min`/`max`, comparisons, logical operators, `if/else`, and `while`/`for` loops.
-- [x] **v0.3:** Lexical scoping (`Environment`), user-defined functions (`fn`), `return`, and recursion.
-- [x] **v0.4:** Array slicing (`arr[1:4]`), built-in `len(arr)`, and compound assignments (`+=`, `-=`).
-- [x] **v0.5:** Core algorithmic & math built-ins: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, type casting (`int()`, `float()`, `str()`), and `.isdigit()`.
-- [x] **v0.6:** Data structure & sequence utilities: `set`, `ord()` / `chr()`, `sort()`, and `reverse()`.
-- [x] **v0.7:** Native `.krn` source files, CLI runner (`kern main.krn`), and file I/O operations.
-- [x] **v0.8:** Module system — importing functions and algorithms across multiple `.krn` files.
-- [ ] **v0.9:** Dedicated `algo` construct (built-in step/swap counters, execution profiling, and memoization) + architecture prep for C.
-- [ ] **v1.0:** Rewriting the interpreter/compiler core in **C**.
+* [x] **v0.1 – v0.4:** Lexer, Recursive Descent Parser, AST, Tree-Walk Interpreter, Control Flow, Functions
+* [x] **v0.5:** Typed arrays (`array[T]`), slicing, negative indices, string/array methods
+* [x] **v0.6:** Escape sequences, `output(end, flush)`, `set()`, `sort()`, `reverse()`, `ord()`, `chr()`
+* [x] **v0.7:** Native `.krn` execution, system CLI (`kern`), File I/O (`read_file`, `write_file`, `append_file`)
+* [x] **v0.8:** Custom module system (`from ... take ...`)
+* [x] **v0.9:** Immutable constants (`const`) & algorithm benchmarking (`algo` + `check`)
+* [ ] **v1.0 (Next):** Full rewrite of the core runtime and compiler/VM in **C** (`alulattukasa26/Kern`)
 
 ---
 
-## 👤 Author
+## 📄 License
 
-Built from scratch by [@alulattukasa26](https://github.com/alulattukasa26/) as an open engineering project.
+Distributed under the terms specified in the `LICENCE` file.
 
+## RUS
 
+### АВТОРСТВО ПРИНАДЛЕЖИТ [alulattukasa26](github.com/alulattukasa26)
 
-### RUS:
+### ВСЕГО СТРОК 1863
 
-**Kern** — это минималистичный, строгий и выразительный язык программирования, разработанный специально для написания алгоритмов, структур данных и решений для соревновательных программ.
+# Kern (прототип на Python `v0.1` — `v0.9`)
 
-> 🚀 **Статус проекта:** Активная разработка (`v0.8`). Текущий прототип реализован на Python как интерпретатор обхода дерева с лексической областью видимости, функциями и рекурсией. Следующий важный этап: переписывание ядра на **C** для максимальной скорости выполнения.
+> ⚠️ **Уведомление об архиве/прототипе:**
+> Этот репозиторий содержит **первоначальный прототип на Python** языка программирования **Kern** (`v0.1` – `v0.9`).
 
----
+> Он полностью функционален для прототипирования и по-прежнему полностью пригоден для использования, но активная разработка перенесена на нативное **ядро на C (`v1.0+`)** в основном репозитории: **[alulattukasa26/Kern](https://github.com/alulattukasa26/Kern)**.
 
-## ✨ Ключевые особенности
-
-* **Гибридная типизация (`var` и `make`):** Используйте быстрый вывод типов с `var` для локальных счетчиков циклов или обеспечьте строгую типобезопасность с помощью `make` (`make int x = 10`, `make array[int] arr = ...`).
-
-* **Встроенные алгоритмические примитивы:** Нативная операция `swap(a, b)` (работает как с переменными, так и с элементами массива, например, `swap(arr[i], arr[j])`), а также быстрые встроенные функции `min()` и `max()`.
-
-* **Функции и рекурсия:** Первоклассная поддержка типизированных и нетипизированных функций (`fn`), `return`, лексических окружений (`Environment`) и рекурсии.
-
-* **Чистый синтаксис в стиле C:** Выразительные конструкции без лишнего визуального беспорядка (`for [var i = 0, i < n, i = i + 1]`, `if [x > 0]`).
-
-* **Четкая отчетность об ошибках:** Специализированная иерархия исключений (`KernSyntaxError`, `KernTypeError`, `KernNameError`, `KernRuntimeError`) с точным отслеживанием строк и столбцов.
+**Kern** — это минималистичный, строго типизированный и выразительный язык программирования, разработанный как быстрая алгоритмическая песочница для соревновательного программирования, структур данных и быстрой проверки гипотез.
 
 
 ---
 
-## 🚀 Примеры кода
+## ✨ Ключевые особенности (`v0.1` – `v0.9`)
 
-### Рекурсивный факториал (`из v0.3`):
+* **Гибридная типизация (`make` и `var`) + Константы (`const`)**: Явное статическое обеспечение типов (`make int x = 10`) наряду с переменными, определяемыми автоматически (`var x = 10`), и неизменяемыми константами (`make const int MAX_N = 100`).
+
+* **Встроенное тестирование алгоритмов (`algo` и `check`)**: Нативные блоки для измерения времени выполнения (`ms`), сложности операций (`Ops`) и встроенных утверждений контрактов (`check`).
+
+* **Пользовательская модульная система (`from ... take ...`)**: Чистый, выразительный импорт между файлами `.krn` (`from scripts.krn take factorial, quick_sort` или `take *`).
+
+* * **Первоклассные массивы и срезы**: типизированные массивы (`array[int]`), отрицательная индексация (`arr[-1]`), срезы в стиле Python (`arr[1:4]`), методы сортировки на месте (`.sort()`, `.reverse()`) и `swap(a, b)`.
+
+* **Стандартная библиотека для соревновательного программирования**: встроенные функции `min`, `max`, `len`, `set`, `sort`, `reverse`, `ord`, `chr`, `read_file`, `write_file` и `append_file`.
+
+* **Системный интерфейс командной строки**: запуск скриптов `.krn` из любой директории с помощью `kern script.krn`.
+
+---
+
+## 🛠 Установка и локальный запуск
+
+1. **Клонируйте репозиторий:**
+
+``bash
+git clone https://github.com/alulattukasa26/Kern-Prototype
+cd Kern-Prototype
+```
+
+2. **Установите CLI в режиме редактирования:**
+
+```bash
+pip install -e .
+
+```
+
+3. **Запустите любой файл `.krn` из любого места в вашей системе:**
+
+```bash
+
+kern test.krn
+
+```
+*(Или запустите напрямую без установки из корневой директории проекта: `py main.py test.krn`)*
+
+---
+
+## 📖 Обзор языка и примеры
+
+### 1. Переменные, типы и константы
 ```text
-fn fact(int n) -> int {
+make int a = 42
+var b = 10 // Тип определяется как int
+make const int LIMIT = 1000 // Неизменяемая константа
+var const PI = 3.14159
+
+swap(a, b) // Встроенная операция обмена значениями
+a += 5
+```
+
+### 2. Функции и рекурсия
+```text
+fn factorial(int n) -> int {
 if [n <= 1] {
+
 return 1
 
 }
-return n * fact(n - 1)
-}
 
-output fact(5) // 120
+return n * факториал(n - 1)
+}
 ```
 
-### Сортировка пузырьком на месте (`из v0.3`):
+### 3. Модульная система (`из ... взять ...`)
+**`math_utils.krn`:**
 ```text
-make array[int] arr = [64, 34, 25, 12, 22, 11, 90]
-make int n = 7
-
-for [var i = 0, i < n - 1, i = i + 1] {
-
-for [var j = 0, j < n - i - 1, j = j + 1] {
-if [arr[j] > arr[j + 1]] {
-
-    swap(arr[j], arr[j + 1])
+fn gcd(int a, int b) -> int {
+    while [b != 0] {
+        var temp = b
+        b = a % b
+        a = temp
+    }
+    return a
 }
-}
-}
+```
 
+**`main.krn`:**
+```text
+from math_utils.krn take gcd
+// Или импортировать все: from math_utils.krn take *
 
-output arr // [11, 12, 22, 25, 34, 64, 90]
+output gcd(48, 18) // 6
+```
+
+### 4. Бенчмаркинг алгоритмов и утверждения (`algo` и `check`)
+```text
+from scripts.krn take factorial
+
+algo "Factorial 10 Benchmark" {
+make int res = factorial(10)
+check res == 3628800
+output res
+}
+// Вывод:
+// 3628800
+// [algo: Factorial 10 Benchmark] Time: 0.211 мс | Ops: 10 | checks: 1 пройдена
+```
+
+### 5. Массивы, срезы и встроенные утилиты
+```text
+make array[int] nums = [5, 2, 5, 1, 9, 2]
+
+output set(nums)            // [5, 2, 1, 9]
+output sort(nums)           // [1, 2, 2, 5, 5, 9]
+output reverse(nums)        // [2, 9, 1, 5, 2, 5]
+output nums[1:4]            // [2, 5, 1]
+
+nums.sort()                 // внутренная функция sort
+output nums[-1]             // 9
+
+output ord("A")             // 65
+output chr(66)              // B
+```
+
+### 6. Форматированный вывод и файл Ввод/вывод
+```text
+output("Loading", end="... ", flush=true)
+output("Done!\n")
+
+write_file("result.txt", "Answer: 42\n")
+append_file("result.txt", "Status: OK")
+make str content = read_file("result.txt")
+output content
 ```
 
 ---
 
-Пример отдельного файла test.krn (Используйте `py main.py test.krn` в консоли):
-```text
-write_file("output.txt", "Hello from Kern v0.7!\n")
-append_file("output.txt", "Line 2: File I/O works!")
+## 🧰 Справочник встроенных функций
 
-make str data = read_file("output.txt")
-output data
-```
+| Функция / Ключевое слово | Описание | Пример |
 
-## 🛠 Запуск локально
+| :--- | :--- | :--- |
 
-1. Клонируйте репозиторий:
-```bash
-git clone https://github.com/Kern
-cd kern
-```
+| `output(...)` | Выводит значения с необязательными `end` и `flush` | `output("Привет", end=" ", flush=true)` |
+
+| `input(...)` | Считывает строку из стандартного ввода | `var name = input("Имя: ")` |
+
+| `int()`, `float()`, `str()` | Явное приведение типов | `var n = int("123")` |
+
+| `len(x)` | Возвращает длину массива или строки | `len([1, 2, 3])` |
+
+| `min(...)`, `max(...)` | Минимум/максимум аргументов или массива | `max(10, 25, 7)` |
+
+| `set(arr)` | Удаляет дубликаты, сохраняя порядок | `set([1, 2, 2, 3])` |
+
+| `sort(arr)` / `.sort()` | Возвращает отсортированную копию / сортирует массив на месте | `arr.sort()` |
+
+| `reverse(arr)` / `.reverse()` | Возвращает обратную копию / обратную сортировку на месте | `reverse("kern")` |
+
+| `ord(ch)` / `chr(code)` | Преобразование кода ASCII/Unicode | `ord("A")`, `chr(65)` |
+
+| `swap(a, b)` | Меняет местами значения двух переменных или элементов массива | `swap(arr[0], arr[1])` |
+
+| `read_file(path)` | Считывает весь текстовый файл UTF-8 в строку | `read_file("in.txt")` |
+
+| `write_file(path, text)` | Записывает текст в файл (перезаписывает) | `write_file("out.txt", "42")` |
+
+| `append_file(path)` | Добавляет текст в файл | `append_file("script.krn", "make int num = 32")` |
+
+---
+
+## ⚠️ Известные ограничения прототипа (ядро Python)
+
+* **Деление и индексация массивов:** Поскольку этот прототип реализован на Python, оператор `/` всегда возвращает `float` (например, `10 / 2 -> 5.0`), который нельзя использовать напрямую в качестве индекса массива (`arr[mid]`). В качестве обходного пути в прототипе используйте явное преобразование индекса с помощью `int()` (например, `arr[int(mid)]`). В **Kern v1.0 (ядро C)** целочисленное деление `int / int` изначально возвращает `int`.
+
+
+---
 
 ## 🗺 План развития
 
-- [x] **v0.1:** Лексер, AST, рекурсивный нисходящий парсер, базовый интерпретатор и арифметические операции.
-
-- [x] **v0.2:** Строгие массивы (`array[type]`), индексация, переназначение переменных, `swap`, `min`/`max`, сравнения, логические операторы, `if/else` и циклы `while`/`for`.
-
-- [x] **v0.3:** Лексическая область видимости (`Environment`), определяемые пользователем функции (`fn`), `return` и рекурсия.
-
-- [x] **v0.4:** Срезы массивов (`arr[1:4]`), встроенная функция `len(arr)` и составные присваивания (`+=`, `-=`).
-
-- [x] **v0.5:** Основные встроенные функции алгоритмов и математических вычислений: `sum()`, `pow()`, `bin()`, `enumerate()`, `zip()`, приведение типов (`int()`, `float()`, `str()`) и `.isdigit()`.
-
-- [x] **v0.6:** Утилиты для работы со структурами данных и последовательностями: `set`, `ord()` / `chr()`, `sort()` и `reverse()`.
-
-- [x] **v0.7:** Нативные исходные файлы `.krn`, запуск через командную строку (`kern main.krn`) и операции ввода-вывода файлов.
-
-- [x] **v0.8:** Модульная система — импорт функций и алгоритмов из нескольких файлов `.krn`.
-
-- [ ] **v0.9:** Специализированная конструкция `algo` (встроенные счетчики шагов/замен, профилирование выполнения и мемоизация) + подготовка архитектуры для C.
-
-- [ ] **v1.0:** Переписывание ядра интерпретатора/компилятора на **C**.
+* [x] **v0.1 – v0.4:** Лексер, рекурсивный нисходящий парсер, AST, интерпретатор обхода дерева, управление потоком выполнения, функции
+* [x] **v0.5:** Типизированные массивы (`array[T]`), срезы, отрицательные индексы, методы строк/массивов
+* [x] **v0.6:** Экранирующие последовательности, `output(end, flush)`, `set()`, `sort()`, `reverse()`, `ord()`, `chr()`
+* [x] **v0.7:** Нативный запуск `.krn`, системный интерфейс командной строки (`kern`), файловый ввод-вывод (`read_file`, `write_file`, `append_file`)
+* [x] **v0.8:** Пользовательская модульная система (`from ... take ...`)
+* [x] **v0.9:** Неизменяемые константы (`const`) и тестирование алгоритмов (`algo` + `check`)
+* [ ] **v1.0 (Следующая версия):** Полная переработка ядра среды выполнения и компилятора/виртуальной машины на **C** (`alulattukasa26/Kern`)
 
 ---
 
-## 👤 Автор
+## 📄 Лицензия
 
-Создано с нуля [@alulattukasa26](https://github.com/alulattukasa26) как проект с открытым исходным кодом.
+Распространяется на условиях, указанных в файле `LICENCE`.

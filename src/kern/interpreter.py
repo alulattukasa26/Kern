@@ -22,7 +22,9 @@ from .ast_nodes import (
     SliceAccessNode,
     MethodCallNode,
     ExprStmt,
-    ImportStmt
+    ImportStmt,
+    CheckStmt,
+    AlgoStmt
 )
 from .errors import (
     KernRuntimeError,
@@ -34,6 +36,9 @@ from .environment import Environment
 from .tokens import TokenType
 from .builtins import BUILTINS
 from pathlib import Path
+import time
+
+# SOME FUNCTIONS ARE NOT EXPLAINED DUE TO THE LARGE FILE AND TIME WASTE #
 
 class ReturnSignal(Exception):
     def __init__(self, value: Any) -> None:
@@ -47,7 +52,8 @@ class Interpreter:
         self.functions: dict[str, FnDeclStmt] = {}
         self.base_dir = base_dir or Path.cwd()
         self._loaded_modules: dict[Path, Interpreter] = {}
-
+        self.ops_count: int = 0
+        self.checks_passed: int = 0
 
     def run(self, statements: list[Stmt]) -> None:
         for stmt in statements:
@@ -58,7 +64,7 @@ class Interpreter:
             val = self.evaluate(stmt.value)
             if stmt.type_spec is not None:
                 self._check_type(val, stmt.type_spec, stmt.line, stmt.column)
-            self.env.define(stmt.name, val, stmt.type_spec, stmt.line, stmt.column)
+            self.env.define(stmt.name, val, stmt.type_spec, stmt.line, stmt.column, is_const=stmt.is_const)
 
         elif isinstance(stmt, AssignStmt):
             val = self.evaluate(stmt.value)
@@ -187,6 +193,30 @@ class Interpreter:
                             stmt.line,
                             stmt.column,
                         )
+
+        elif isinstance(stmt, CheckStmt):
+            res = self.evaluate(stmt.condition)
+            if not isinstance(res, bool):
+                raise KernTypeError(f"'check' expects a boolean expression, got '{type(res).__name__}'", stmt.line, stmt.column)
+            if not res:
+                raise KernRuntimeError("Check failed!", stmt.line, stmt.column)
+            self.checks_passed += 1
+
+        elif isinstance(stmt, AlgoStmt):
+            prev_ops = self.ops_count
+            prev_checks = self.checks_passed
+            self.ops_count = 0
+            self.checks_passed = 0
+
+            start_time = time.perf_counter()
+            algo_env = Environment(self.env)
+            self._execute_block(stmt.body, algo_env)
+            elapsed_ms = (time.perf_counter() - start_time) * 1000
+
+            print(f"[algo: {stmt.name}] Time: {elapsed_ms:.3f} ms | Ops: {self.ops_count} | Checks: {self.checks_passed} passed")
+
+            self.ops_count = prev_ops + self.ops_count
+            self.checks_passed = prev_checks
 
         else:
             raise KernRuntimeError(f"Unknown statement: {type(stmt).__name__}", stmt.line, stmt.column)

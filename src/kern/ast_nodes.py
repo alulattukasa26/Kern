@@ -1,6 +1,9 @@
+### IMPORTS ###
 from dataclasses import dataclass
 from typing import Any
 from .tokens import TokenType
+
+# SOME FUNCTIONS ARE NOT EXPLAINED #
 
 @dataclass(frozen=True, kw_only=True)
 class ASTNode:
@@ -59,12 +62,6 @@ class CallExprNode(Expr):
     args: list[Expr]
 
 @dataclass(frozen=True)
-class SliceAccessNode(Expr):
-    target: Expr
-    start: Expr | None
-    end: Expr | None
-
-@dataclass(frozen=True)
 class MethodCallNode(Expr):
     target: Expr
     method_name: str
@@ -77,6 +74,7 @@ class VarDeclStmt(Stmt):
     name: str
     value: Expr
     type_spec: TypeSpec | None = None
+    is_const: bool = False
 
 @dataclass(frozen=True)
 class AssignStmt(Stmt):
@@ -136,3 +134,13 @@ class ExprStmt(Stmt):
 class ImportStmt(Stmt):
     module_path: str
     names: list[str] | None
+
+@dataclass(frozen=True)
+class CheckStmt(Stmt):
+    condition: Expr
+
+@dataclass(frozen=True)
+class AlgoStmt(Stmt):
+    name: str
+    body: list[Stmt]
+
